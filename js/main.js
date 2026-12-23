@@ -7,6 +7,7 @@
     levels: document.getElementById('levels-panel'),
     instructions: document.getElementById('instructions-panel'),
     hud: document.getElementById('game-hud'),
+    pause: document.getElementById('pause-panel'),
     result: document.getElementById('result-panel')
   };
 
@@ -19,7 +20,11 @@
   const btnLevelsBack = document.getElementById('btn-levels-back');
   const btnInstructionsBack = document.getElementById('btn-instructions-back');
   const btnHudMenu = document.getElementById('btn-hud-menu');
+  const btnHudPause = document.getElementById('btn-hud-pause');
   const btnHudSound = document.getElementById('btn-hud-sound');
+  const btnPauseResume = document.getElementById('btn-pause-resume');
+  const btnPauseRestart = document.getElementById('btn-pause-restart');
+  const btnPauseMenu = document.getElementById('btn-pause-menu');
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
   const hudMoves = document.getElementById('hud-moves');
@@ -45,6 +50,7 @@
   const audio = new AudioManager();
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
+  let isPaused = false;
   let currentLevel = '01';
   let completedMoves = 0;
   let timeRemaining = 45;
@@ -149,6 +155,7 @@
     currentLevel = lvl;
     completedMoves = 0;
     rhythm.score = 0;
+    isPaused = false;
     arena.setLevel(lvl);
     background.bpm = arena.bpm;
     const seqLen = lvl === '01' ? 4 : lvl === '02' ? 6 : 8;
@@ -225,9 +232,41 @@
     showOverlay('menu');
   });
 
+  function pauseGame() {
+    if (!isPlaying || isPaused) return;
+    isPaused = true;
+    audio.stopMusic();
+    playClickTone(420);
+    overlays.pause.classList.remove('hidden');
+    overlays.pause.classList.add('active');
+  }
+
+  function resumeGame() {
+    if (!isPaused) return;
+    isPaused = false;
+    playClickTone(600);
+    overlays.pause.classList.remove('active');
+    overlays.pause.classList.add('hidden');
+    audio.startMusic(arena.bpm);
+  }
+
   btnHudSound.addEventListener('click', toggleSound);
+  btnHudPause.addEventListener('click', pauseGame);
+  btnPauseResume.addEventListener('click', resumeGame);
+  btnPauseRestart.addEventListener('click', () => {
+    playClickTone(640);
+    startLevel(currentLevel);
+  });
+  btnPauseMenu.addEventListener('click', () => {
+    isPaused = false;
+    isPlaying = false;
+    audio.stopMusic();
+    playClickTone(420);
+    showOverlay('menu');
+  });
 
   btnHudMenu.addEventListener('click', () => {
+    isPaused = false;
     audio.stopMusic();
     playClickTone(420);
     showOverlay('menu');
@@ -318,7 +357,7 @@
     background.update(dt, width, height);
     background.draw(ctx, width, height);
 
-    if (isPlaying) {
+    if (isPlaying && !isPaused) {
       if (timeRemaining !== null) {
         timeRemaining -= dt;
         if (rhythm.update(dt) === 'timeout') {
