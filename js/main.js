@@ -25,6 +25,7 @@
   const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
   const rhythm = new RhythmSequence(4);
+  const feedback = new FeedbackSystem();
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
   let width = 0;
@@ -173,15 +174,18 @@
 
       const result = rhythm.validateInput(e.code);
       if (result === 'miss') {
-        hudLevel.textContent = 'MISS! TRY AGAIN';
+        hudLevel.textContent = 'WRONG MOVE!';
+        feedback.triggerMiss(dancer.x, dancer.y);
         playClickTone(220);
         sequenceBar.classList.add('error');
         setTimeout(() => sequenceBar.classList.remove('error'), 260);
       } else if (result === 'complete') {
-        hudLevel.textContent = `COMBO! SCORE: ${rhythm.score}`;
+        hudLevel.textContent = `COMPLETE! SCORE: ${rhythm.score}`;
+        feedback.triggerComplete(dancer.x, dancer.y);
         playClickTone(920);
       } else {
-        hudLevel.textContent = `MOVE: ${cmd.label}`;
+        hudLevel.textContent = `NICE! ${cmd.label}`;
+        feedback.triggerHit(dancer.x, dancer.y, cmd.label);
         playClickTone(cmd.freq);
       }
       renderSequence();
@@ -216,6 +220,8 @@
       arena.draw(ctx, width, height);
       dancer.update(dt, input, floorBounds, obstacles);
       dancer.draw(ctx);
+      feedback.update(dt);
+      feedback.draw(ctx);
 
       if (dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
         hudLevel.textContent = 'ESCAPED!';
