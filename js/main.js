@@ -24,6 +24,7 @@
   const hudScore = document.getElementById('hud-score');
   const hudMoves = document.getElementById('hud-moves');
   const hudTimer = document.getElementById('hud-timer');
+  const hudHint = document.getElementById('hud-hint');
   const hudProgressFill = document.getElementById('hud-progress-fill');
   const hudProgressText = document.getElementById('hud-progress-text');
   const sequenceBar = document.getElementById('sequence-bar');
@@ -32,7 +33,7 @@
   const btnResultRetry = document.getElementById('btn-result-retry');
   const btnResultMenu = document.getElementById('btn-result-menu');
 
-  const levelTimeLimits = { '01': 45, '02': 35, '03': 30 };
+  const levelTimeLimits = { '01': null, '02': 35, '03': 30 };
   const background = new BackgroundAnimation();
   const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
@@ -81,9 +82,14 @@
     hudLevel.textContent = `LEVEL ${currentLevel}`;
     hudScore.textContent = `SCORE: ${rhythm.score}`;
     hudMoves.textContent = `MOVES: ${completedMoves}`;
-    const secs = Math.max(0, Math.ceil(timeRemaining));
-    hudTimer.textContent = `TIME: ${secs}s`;
-    hudTimer.classList.toggle('warning', secs <= 10);
+    if (timeRemaining === null) {
+      hudTimer.textContent = 'TRAINING';
+      hudTimer.classList.remove('warning');
+    } else {
+      const secs = Math.max(0, Math.ceil(timeRemaining));
+      hudTimer.textContent = `TIME: ${secs}s`;
+      hudTimer.classList.toggle('warning', secs <= 10);
+    }
     const total = rhythm.sequence.length;
     const done = rhythm.currentIndex;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -96,7 +102,8 @@
     audio.stopMusic();
     resultTitle.textContent = won ? 'LEVEL COMPLETE!' : "TIME'S UP!";
     resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
-    resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${Math.max(0, Math.ceil(timeRemaining))}s`;
+    const timeText = timeRemaining === null ? 'Training' : `${Math.max(0, Math.ceil(timeRemaining))}s`;
+    resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${timeText}`;
     if (won) audio.playWin();
     else audio.playLose();
     showOverlay('result');
@@ -106,7 +113,10 @@
     currentLevel = lvl;
     completedMoves = 0;
     rhythm.score = 0;
-    timeRemaining = levelTimeLimits[lvl] || 45;
+    timeRemaining = levelTimeLimits[lvl] !== undefined ? levelTimeLimits[lvl] : 45;
+    hudHint.innerHTML = timeRemaining === null
+      ? 'TRAINING: No timer! Follow the <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> sequence, then walk (<kbd>WASD</kbd>) to the EXIT.'
+      : 'Move: <kbd>WASD</kbd> &bull; Dance Moves: <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd>';
     showOverlay('hud');
     audio.startMusic(120);
   }
@@ -263,10 +273,12 @@
     background.draw(ctx, width, height);
 
     if (isPlaying) {
-      timeRemaining -= dt;
+      if (timeRemaining !== null) {
+        timeRemaining -= dt;
+      }
       updateHUD();
 
-      if (timeRemaining <= 0) {
+      if (timeRemaining !== null && timeRemaining <= 0) {
         endGame(false);
       } else {
         const floorBounds = arena.getFloorBounds(width, height);
