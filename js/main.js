@@ -136,22 +136,39 @@
   window.addEventListener('resize', resizeCanvas);
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = true;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = true;
-    if (e.code === 'Space' && isPlaying) {
+    if (e.code === 'KeyA') input.left = true;
+    if (e.code === 'KeyD') input.right = true;
+    if (e.code === 'KeyW') input.up = true;
+    if (e.code === 'KeyS') input.down = true;
+
+    if (!isPlaying) return;
+
+    const danceCommands = {
+      ArrowUp: { move: 'spin', label: 'SPIN', freq: 780 },
+      ArrowLeft: { move: 'moonwalk', label: 'MOONWALK', freq: 620 },
+      ArrowDown: { move: 'drop', label: 'BEAT DROP', freq: 480 },
+      ArrowRight: { move: 'flare', label: 'FLARE', freq: 700 }
+    };
+
+    if (danceCommands[e.code]) {
       e.preventDefault();
-      dancer.triggerDance(1.2);
+      const cmd = danceCommands[e.code];
+      dancer.triggerDance(cmd.move, 0.9);
+      hudLevel.textContent = `MOVE: ${cmd.label}`;
+      playClickTone(cmd.freq);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      dancer.triggerDance('groove', 1.1);
+      hudLevel.textContent = 'MOVE: FREESTYLE';
       playClickTone(760);
     }
   });
 
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = false;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+    if (e.code === 'KeyA') input.left = false;
+    if (e.code === 'KeyD') input.right = false;
+    if (e.code === 'KeyW') input.up = false;
+    if (e.code === 'KeyS') input.down = false;
   });
 
   function loop(now) {

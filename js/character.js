@@ -6,6 +6,7 @@ class Dancer {
     this.vy = 0;
     this.speed = 260;
     this.state = 'idle'; // 'idle' | 'walking' | 'dancing'
+    this.danceMove = 'groove'; // 'groove' | 'spin' | 'moonwalk' | 'drop' | 'flare'
     this.facing = 1; // 1 = right, -1 = left
     this.animTime = 0;
     this.danceTimer = 0;
@@ -17,8 +18,9 @@ class Dancer {
     this.y = y;
   }
 
-  triggerDance(duration = 1.4) {
+  triggerDance(move = 'groove', duration = 0.9) {
     this.state = 'dancing';
+    this.danceMove = move;
     this.danceTimer = duration;
   }
 
@@ -141,12 +143,40 @@ class Dancer {
       rightArmAngle = Math.sin(walkCycle) * 0.5;
     } else if (this.state === 'dancing') {
       const groove = t * 13;
-      bob = Math.sin(groove * 2) * 7;
-      tilt = Math.sin(groove) * 0.16;
-      leftLegAngle = Math.sin(groove) * 0.45;
-      rightLegAngle = -Math.sin(groove) * 0.45;
-      leftArmAngle = -1.2 + Math.sin(groove) * 0.65;
-      rightArmAngle = 1.2 - Math.cos(groove) * 0.65;
+      if (this.danceMove === 'spin') {
+        bob = -6 + Math.sin(groove) * 3;
+        tilt = (this.danceTimer * 8) % (Math.PI * 2);
+        leftArmAngle = -1.4;
+        rightArmAngle = 1.4;
+      } else if (this.danceMove === 'moonwalk') {
+        bob = Math.abs(Math.sin(groove)) * -4;
+        tilt = -0.18;
+        leftLegAngle = Math.sin(groove) * 0.65;
+        rightLegAngle = -Math.sin(groove) * 0.65;
+        leftArmAngle = 0.5;
+        rightArmAngle = -0.9;
+      } else if (this.danceMove === 'drop') {
+        bob = 10 + Math.sin(groove * 2) * 4;
+        tilt = 0;
+        leftLegAngle = 0.45;
+        rightLegAngle = -0.45;
+        leftArmAngle = 0.8 + Math.sin(groove * 2) * 0.3;
+        rightArmAngle = -0.8 - Math.sin(groove * 2) * 0.3;
+      } else if (this.danceMove === 'flare') {
+        bob = -4;
+        tilt = 0.22;
+        leftLegAngle = -0.35;
+        rightLegAngle = 0.45;
+        leftArmAngle = -2.1;
+        rightArmAngle = 0.9;
+      } else {
+        bob = Math.sin(groove * 2) * 7;
+        tilt = Math.sin(groove) * 0.16;
+        leftLegAngle = Math.sin(groove) * 0.45;
+        rightLegAngle = -Math.sin(groove) * 0.45;
+        leftArmAngle = -1.2 + Math.sin(groove) * 0.65;
+        rightArmAngle = 1.2 - Math.cos(groove) * 0.65;
+      }
     }
 
     ctx.save();
