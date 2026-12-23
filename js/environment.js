@@ -78,6 +78,18 @@ class DanceArena {
     ];
   }
 
+  getMovingBlockers(width, height) {
+    if (this.level !== '02' && this.level !== '03') return [];
+    const floor = this.getFloorBounds(width, height);
+    const speed = this.level === '03' ? 2.4 : 1.7;
+    const x1 = floor.left + (Math.sin(this.time * speed) * 0.5 + 0.5) * (floor.width - 44);
+    const x2 = floor.left + (Math.cos(this.time * speed * 1.15) * 0.5 + 0.5) * (floor.width - 44);
+    return [
+      { x: x1, y: floor.top + floor.height * 0.42 - 14, w: 44, h: 28 },
+      { x: x2, y: floor.top + floor.height * 0.68 - 14, w: 44, h: 28 }
+    ];
+  }
+
   getExitBounds(width, height) {
     const floor = this.getFloorBounds(width, height);
     const doorW = 74;
@@ -97,6 +109,7 @@ class DanceArena {
     this.drawSpotlights(ctx, width, height, pulse);
     this.drawFloorTiles(ctx, floor, pulse);
     this.drawObstacles(ctx, this.getObstacles(width, height), pulse);
+    this.drawMovingBlockers(ctx, this.getMovingBlockers(width, height), pulse);
     this.drawDecorations(ctx, floor, pulse);
     this.drawExitDoor(ctx, floor, pulse);
   }
@@ -176,6 +189,20 @@ class DanceArena {
     ctx.shadowBlur = 14;
     ctx.strokeRect(floor.left, floor.top, floor.width, floor.height);
     ctx.restore();
+  }
+
+  drawMovingBlockers(ctx, blockers, pulse) {
+    for (const b of blockers) {
+      ctx.save();
+      ctx.fillStyle = '#3a0618';
+      ctx.strokeStyle = '#ff0055';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#ff0055';
+      ctx.shadowBlur = 14 + pulse * 6;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.restore();
+    }
   }
 
   drawDecorations(ctx, floor, pulse) {

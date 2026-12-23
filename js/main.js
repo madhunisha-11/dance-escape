@@ -48,6 +48,7 @@
   let currentLevel = '01';
   let completedMoves = 0;
   let timeRemaining = 45;
+  let hitCooldown = 0;
   let width = 0;
   let height = 0;
   let lastTime = performance.now();
@@ -319,7 +320,10 @@
       } else {
         const floorBounds = arena.getFloorBounds(width, height);
         const obstacles = arena.getObstacles(width, height);
+        const blockers = arena.getMovingBlockers(width, height);
         const exitBounds = arena.getExitBounds(width, height);
+
+        if (hitCooldown > 0) hitCooldown -= dt;
 
         arena.update(dt);
         arena.draw(ctx, width, height);
@@ -327,6 +331,18 @@
         dancer.draw(ctx);
         feedback.update(dt);
         feedback.draw(ctx);
+
+        if (hitCooldown <= 0) {
+          for (const b of blockers) {
+            if (dancer.collidesWithRect(dancer.x, dancer.y, 18, b)) {
+              hitCooldown = 0.9;
+              feedback.triggerMiss(dancer.x, dancer.y);
+              audio.playWrong();
+              dancer.setPosition(width * 0.5, floorBounds.bottom - 24);
+              break;
+            }
+          }
+        }
 
         if (!arena.doorLocked && dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
           endGame(true);
