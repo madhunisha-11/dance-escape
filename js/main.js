@@ -120,8 +120,16 @@
     });
   }
 
+  function resetInput() {
+    input.left = false;
+    input.right = false;
+    input.up = false;
+    input.down = false;
+  }
+
   function endGame(won) {
     isPlaying = false;
+    resetInput();
     audio.stopMusic();
     const lvlNum = Number(currentLevel);
     if (won && lvlNum >= unlockedLevel && lvlNum < 3) {
@@ -156,6 +164,7 @@
     completedMoves = 0;
     rhythm.score = 0;
     isPaused = false;
+    resetInput();
     arena.setLevel(lvl);
     background.bpm = arena.bpm;
     const seqLen = lvl === '01' ? 4 : lvl === '02' ? 6 : 8;
@@ -303,7 +312,7 @@
     if (e.code === 'KeyW') input.up = true;
     if (e.code === 'KeyS') input.down = true;
 
-    if (!isPlaying) return;
+    if (!isPlaying || isPaused) return;
 
     const danceCommands = {
       ArrowUp: { move: 'spin', label: 'SPIN', freq: 780 },
@@ -357,33 +366,34 @@
     background.update(dt, width, height);
     background.draw(ctx, width, height);
 
-    if (isPlaying && !isPaused) {
-      if (timeRemaining !== null) {
-        timeRemaining -= dt;
-        if (rhythm.update(dt) === 'timeout') {
-          feedback.triggerMiss(dancer.x, dancer.y);
-          audio.playWrong();
-          renderSequence();
-        }
-      }
-      updateHUD();
+    if (isPlaying) {
+      const floorBounds = arena.getFloorBounds(width, height);
+      const obstacles = arena.getObstacles(width, height);
+      const blockers = arena.getMovingBlockers(width, height);
+      const exitBounds = arena.getExitBounds(width, height);
 
-      if (timeRemaining !== null && timeRemaining <= 0) {
-        endGame(false);
-      } else {
-        const floorBounds = arena.getFloorBounds(width, height);
-        const obstacles = arena.getObstacles(width, height);
-        const blockers = arena.getMovingBlockers(width, height);
-        const exitBounds = arena.getExitBounds(width, height);
+      if (!isPaused) {
+        if (timeRemaining !== null) {
+          timeRemaining -= dt;
+          if (rhythm.update(dt) === 'timeout') {
+            feedback.triggerMiss(dancer.x, dancer.y);
+            audio.playWrong();
+            renderSequence();
+          }
+        }
+        updateHUD();
+
+        if (timeRemaining !== null && timeRemaining <= 0) {
+          endGame(false);
+          requestAnimationFrame(loop);
+          return;
+        }
 
         if (hitCooldown > 0) hitCooldown -= dt;
 
         arena.update(dt);
-        arena.draw(ctx, width, height);
         dancer.update(dt, input, floorBounds, obstacles);
-        dancer.draw(ctx);
         feedback.update(dt);
-        feedback.draw(ctx);
 
         if (hitCooldown <= 0) {
           for (const b of blockers) {
@@ -401,6 +411,10 @@
           endGame(true);
         }
       }
+
+      arena.draw(ctx, width, height);
+      dancer.draw(ctx);
+      feedback.draw(ctx);
     }
 
     requestAnimationFrame(loop);
