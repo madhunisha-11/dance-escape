@@ -21,6 +21,9 @@
   const hudLevel = document.getElementById('hud-level');
 
   const background = new BackgroundAnimation();
+  const dancer = new Dancer(0, 0);
+  const input = { left: false, right: false, up: false, down: false };
+  let isPlaying = false;
   let width = 0;
   let height = 0;
   let lastTime = performance.now();
@@ -56,9 +59,16 @@
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     background.init(width, height);
+    if (!isPlaying) {
+      dancer.setPosition(width * 0.5, height * 0.72);
+    }
   }
 
   function showOverlay(name) {
+    isPlaying = name === 'hud';
+    if (isPlaying) {
+      dancer.setPosition(width * 0.5, height * 0.72);
+    }
     Object.entries(overlays).forEach(([key, el]) => {
       if (key === name) {
         el.classList.remove('hidden');
@@ -124,12 +134,36 @@
 
   window.addEventListener('resize', resizeCanvas);
 
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = true;
+    if (e.code === 'Space' && isPlaying) {
+      e.preventDefault();
+      dancer.triggerDance(1.2);
+      playClickTone(760);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+  });
+
   function loop(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
     background.update(dt, width, height);
     background.draw(ctx, width, height);
+
+    if (isPlaying) {
+      dancer.update(dt, input, { width, height });
+      dancer.draw(ctx);
+    }
 
     requestAnimationFrame(loop);
   }
