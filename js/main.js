@@ -19,6 +19,7 @@
   const btnLevelsBack = document.getElementById('btn-levels-back');
   const btnInstructionsBack = document.getElementById('btn-instructions-back');
   const btnHudMenu = document.getElementById('btn-hud-menu');
+  const btnHudSound = document.getElementById('btn-hud-sound');
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
   const hudMoves = document.getElementById('hud-moves');
@@ -37,6 +38,7 @@
   const dancer = new Dancer(0, 0);
   const rhythm = new RhythmSequence(4);
   const feedback = new FeedbackSystem();
+  const audio = new AudioManager();
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
   let currentLevel = '01';
@@ -45,28 +47,9 @@
   let width = 0;
   let height = 0;
   let lastTime = performance.now();
-  let soundEnabled = true;
-  let audioCtx = null;
 
   function playClickTone(freq = 520) {
-    if (!soundEnabled) return;
-    try {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.12);
-    } catch {
-      // Ignore audio errors if blocked by browser autoplay policy
-    }
+    audio.playTone(freq, 0.1, 'sine', 0.08);
   }
 
   function resizeCanvas() {
@@ -110,10 +93,12 @@
 
   function endGame(won) {
     isPlaying = false;
+    audio.stopMusic();
     resultTitle.textContent = won ? 'LEVEL COMPLETE!' : "TIME'S UP!";
     resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
     resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${Math.max(0, Math.ceil(timeRemaining))}s`;
-    playClickTone(won ? 980 : 180);
+    if (won) audio.playWin();
+    else audio.playLose();
     showOverlay('result');
   }
 
@@ -123,6 +108,7 @@
     rhythm.score = 0;
     timeRemaining = levelTimeLimits[lvl] || 45;
     showOverlay('hud');
+    audio.startMusic(120);
   }
 
   function showOverlay(name) {
@@ -146,12 +132,18 @@
   }
 
   function toggleSound() {
-    soundEnabled = !soundEnabled;
-    btnSound.setAttribute('aria-pressed', String(soundEnabled));
-    btnSound.classList.toggle('muted', !soundEnabled);
-    soundIcon.innerHTML = soundEnabled ? '&#128266;' : '&#128263;';
-    soundLabel.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
-    if (soundEnabled) playClickTone(660);
+    const next = !audio.enabled;
+    audio.setEnabled(next);
+    btnSound.setAttribute('aria-pressed', String(next));
+    btnSound.classList.toggle('muted', !next);
+    soundIcon.innerHTML = next ? '&#128266;' : '&#128263;';
+    soundLabel.textContent = next ? 'SOUND: ON' : 'SOUND: OFF';
+    btnHudSound.innerHTML = next ? '&#128266;' : '&#128263;';
+    btnHudSound.setAttribute('aria-pressed', String(next));
+    if (next) {
+      audio.playClick();
+      if (isPlaying) audio.startMusic(120);
+    }
   }
 
   // Event listeners
@@ -182,7 +174,10 @@
     showOverlay('menu');
   });
 
+  btnHudSound.addEventListener('click', toggleSound);
+
   btnHudMenu.addEventListener('click', () => {
+    audio.stopMusic();
     playClickTone(420);
     showOverlay('menu');
   });
@@ -229,19 +224,19 @@
       const result = rhythm.validateInput(e.code);
       if (result === 'miss') {
         feedback.triggerMiss(dancer.x, dancer.y);
-        playClickTone(220);
+        audio.playWrong();
         sequenceBar.classList.add('error');
         setTimeout(() => sequenceBar.classList.remove('error'), 260);
       } else if (result === 'complete') {
         completedMoves += 1;
         arena.unlockDoor();
         feedback.triggerComplete(dancer.x, dancer.y);
-        playClickTone(920);
+        audio.playDoorOpen();
       } else {
         completedMoves += 1;
         rhythm.score += 25;
         feedback.triggerHit(dancer.x, dancer.y, cmd.label);
-        playClickTone(cmd.freq);
+        audio.playCorrect(cmd.freq);
       }
       renderSequence();
       updateHUD();
