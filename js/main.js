@@ -142,6 +142,7 @@
     completedMoves = 0;
     rhythm.score = 0;
     arena.setLevel(lvl);
+    background.bpm = arena.bpm;
     const seqLen = lvl === '01' ? 4 : lvl === '02' ? 6 : 8;
     rhythm.setLength(seqLen);
     rhythm.setMoveWindow(lvl === '01' ? null : lvl === '02' ? 2.5 : 2.0);

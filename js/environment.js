@@ -84,10 +84,15 @@ class DanceArena {
     const speed = this.level === '03' ? 2.4 : 1.7;
     const x1 = floor.left + (Math.sin(this.time * speed) * 0.5 + 0.5) * (floor.width - 44);
     const x2 = floor.left + (Math.cos(this.time * speed * 1.15) * 0.5 + 0.5) * (floor.width - 44);
-    return [
+    const blockers = [
       { x: x1, y: floor.top + floor.height * 0.42 - 14, w: 44, h: 28 },
       { x: x2, y: floor.top + floor.height * 0.68 - 14, w: 44, h: 28 }
     ];
+    if (this.level === '03') {
+      const y3 = floor.top + (Math.sin(this.time * 2.1) * 0.5 + 0.5) * (floor.height - 36);
+      blockers.push({ x: floor.left + floor.width * 0.5 - 18, y: y3, w: 36, h: 36 });
+    }
+    return blockers;
   }
 
   getExitBounds(width, height) {
