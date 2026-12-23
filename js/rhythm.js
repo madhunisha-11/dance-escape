@@ -40,7 +40,11 @@ class RhythmSequence {
   generate() {
     this.sequence = [];
     for (let i = 0; i < this.length; i++) {
-      const cmd = this.commands[Math.floor(Math.random() * this.commands.length)];
+      let cmd = this.commands[Math.floor(Math.random() * this.commands.length)];
+      if (this.length >= 8 && i > 0 && cmd === this.sequence[i - 1]) {
+        const others = this.commands.filter((c) => c !== this.sequence[i - 1]);
+        cmd = others[Math.floor(Math.random() * others.length)];
+      }
       this.sequence.push(cmd);
     }
     this.currentIndex = 0;
