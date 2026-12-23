@@ -6,7 +6,8 @@
     menu: document.getElementById('main-menu'),
     levels: document.getElementById('levels-panel'),
     instructions: document.getElementById('instructions-panel'),
-    hud: document.getElementById('game-hud')
+    hud: document.getElementById('game-hud'),
+    result: document.getElementById('result-panel')
   };
 
   const btnPlay = document.getElementById('btn-play');
@@ -21,10 +22,16 @@
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
   const hudMoves = document.getElementById('hud-moves');
+  const hudTimer = document.getElementById('hud-timer');
   const hudProgressFill = document.getElementById('hud-progress-fill');
   const hudProgressText = document.getElementById('hud-progress-text');
   const sequenceBar = document.getElementById('sequence-bar');
+  const resultTitle = document.getElementById('result-title');
+  const resultSummary = document.getElementById('result-summary');
+  const btnResultRetry = document.getElementById('btn-result-retry');
+  const btnResultMenu = document.getElementById('btn-result-menu');
 
+  const levelTimeLimits = { '01': 45, '02': 35, '03': 30 };
   const background = new BackgroundAnimation();
   const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
@@ -34,6 +41,7 @@
   let isPlaying = false;
   let currentLevel = '01';
   let completedMoves = 0;
+  let timeRemaining = 45;
   let width = 0;
   let height = 0;
   let lastTime = performance.now();
@@ -90,11 +98,31 @@
     hudLevel.textContent = `LEVEL ${currentLevel}`;
     hudScore.textContent = `SCORE: ${rhythm.score}`;
     hudMoves.textContent = `MOVES: ${completedMoves}`;
+    const secs = Math.max(0, Math.ceil(timeRemaining));
+    hudTimer.textContent = `TIME: ${secs}s`;
+    hudTimer.classList.toggle('warning', secs <= 10);
     const total = rhythm.sequence.length;
     const done = rhythm.currentIndex;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     hudProgressFill.style.width = `${pct}%`;
     hudProgressText.textContent = `${done} / ${total}`;
+  }
+
+  function endGame(won) {
+    isPlaying = false;
+    resultTitle.textContent = won ? 'LEVEL COMPLETE!' : "TIME'S UP!";
+    resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
+    resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${Math.max(0, Math.ceil(timeRemaining))}s`;
+    playClickTone(won ? 980 : 180);
+    showOverlay('result');
+  }
+
+  function startLevel(lvl) {
+    currentLevel = lvl;
+    completedMoves = 0;
+    rhythm.score = 0;
+    timeRemaining = levelTimeLimits[lvl] || 45;
+    showOverlay('hud');
   }
 
   function showOverlay(name) {
@@ -129,10 +157,7 @@
   // Event listeners
   btnPlay.addEventListener('click', () => {
     playClickTone(640);
-    currentLevel = '01';
-    completedMoves = 0;
-    rhythm.score = 0;
-    showOverlay('hud');
+    startLevel('01');
   });
 
   btnLevels.addEventListener('click', () => {
@@ -162,13 +187,20 @@
     showOverlay('menu');
   });
 
+  btnResultRetry.addEventListener('click', () => {
+    playClickTone(640);
+    startLevel(currentLevel);
+  });
+
+  btnResultMenu.addEventListener('click', () => {
+    playClickTone(420);
+    showOverlay('menu');
+  });
+
   document.querySelectorAll('.level-item').forEach((item) => {
     item.addEventListener('click', () => {
       playClickTone(680);
-      currentLevel = item.getAttribute('data-level').padStart(2, '0');
-      completedMoves = 0;
-      rhythm.score = 0;
-      showOverlay('hud');
+      startLevel(item.getAttribute('data-level').padStart(2, '0'));
     });
   });
 
@@ -236,19 +268,26 @@
     background.draw(ctx, width, height);
 
     if (isPlaying) {
-      const floorBounds = arena.getFloorBounds(width, height);
-      const obstacles = arena.getObstacles(width, height);
-      const exitBounds = arena.getExitBounds(width, height);
+      timeRemaining -= dt;
+      updateHUD();
 
-      arena.update(dt);
-      arena.draw(ctx, width, height);
-      dancer.update(dt, input, floorBounds, obstacles);
-      dancer.draw(ctx);
-      feedback.update(dt);
-      feedback.draw(ctx);
+      if (timeRemaining <= 0) {
+        endGame(false);
+      } else {
+        const floorBounds = arena.getFloorBounds(width, height);
+        const obstacles = arena.getObstacles(width, height);
+        const exitBounds = arena.getExitBounds(width, height);
 
-      if (!arena.doorLocked && dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
-        hudLevel.textContent = 'ESCAPED!';
+        arena.update(dt);
+        arena.draw(ctx, width, height);
+        dancer.update(dt, input, floorBounds, obstacles);
+        dancer.draw(ctx);
+        feedback.update(dt);
+        feedback.draw(ctx);
+
+        if (!arena.doorLocked && dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
+          endGame(true);
+        }
       }
     }
 

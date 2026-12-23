@@ -88,6 +88,7 @@
           <span id="hud-level" class="hud-badge">LEVEL 01</span>
           <span id="hud-score" class="hud-badge">SCORE: 0</span>
           <span id="hud-moves" class="hud-badge">MOVES: 0</span>
+          <span id="hud-timer" class="hud-badge">TIME: 45s</span>
         </div>
         <div class="hud-center-group">
           <div id="sequence-bar" class="sequence-bar" aria-label="Dance Sequence"></div>
@@ -100,6 +101,18 @@
       </div>
       <div class="hud-center-msg">
         <p>Move: <kbd>WASD</kbd> &bull; Dance Moves: <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd></p>
+      </div>
+    </div>
+
+    <!-- Win / Lose Result Panel -->
+    <div id="result-panel" class="overlay hidden">
+      <div class="panel-card">
+        <h2 id="result-title">LEVEL COMPLETE!</h2>
+        <p id="result-summary" class="result-summary">Score: 0 &bull; Moves: 0</p>
+        <div class="menu-buttons">
+          <button id="btn-result-retry" class="btn btn-primary">PLAY AGAIN</button>
+          <button id="btn-result-menu" class="btn btn-secondary">MAIN MENU</button>
+        </div>
       </div>
     </div>
   </div>
