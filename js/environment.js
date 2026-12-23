@@ -1,10 +1,25 @@
 class DanceArena {
   constructor() {
     this.time = 0;
-    this.bpm = 120;
+    this.bpm = 110;
+    this.level = '01';
     this.tileColors = ['#ff2a85', '#00f0ff', '#9d4edd', '#ffbe0b', '#06d6a0'];
     this.doorLocked = true;
     this.doorOpenProgress = 0;
+  }
+
+  setLevel(lvl) {
+    this.level = lvl;
+    if (lvl === '02') {
+      this.bpm = 128;
+      this.tileColors = ['#ff0055', '#7b2cbf', '#ffbe0b', '#3a86ff'];
+    } else if (lvl === '03') {
+      this.bpm = 145;
+      this.tileColors = ['#00f5d4', '#f15bb5', '#fee440', '#9b5de5'];
+    } else {
+      this.bpm = 110;
+      this.tileColors = ['#ff2a85', '#00f0ff', '#9d4edd', '#ffbe0b', '#06d6a0'];
+    }
   }
 
   lockDoor() {
@@ -38,6 +53,15 @@ class DanceArena {
 
   getObstacles(width, height) {
     const floor = this.getFloorBounds(width, height);
+    if (this.level === '02' || this.level === '03') {
+      return [
+        { x: floor.left + floor.width * 0.22 - 18, y: floor.top + floor.height * 0.3 - 18, w: 36, h: 36 },
+        { x: floor.left + floor.width * 0.78 - 18, y: floor.top + floor.height * 0.3 - 18, w: 36, h: 36 },
+        { x: floor.left + floor.width * 0.5 - 20, y: floor.top + floor.height * 0.55 - 20, w: 40, h: 40 },
+        { x: floor.left + floor.width * 0.28 - 18, y: floor.top + floor.height * 0.78 - 18, w: 36, h: 36 },
+        { x: floor.left + floor.width * 0.72 - 18, y: floor.top + floor.height * 0.78 - 18, w: 36, h: 36 }
+      ];
+    }
     return [
       {
         x: floor.left + floor.width * 0.25 - 18,

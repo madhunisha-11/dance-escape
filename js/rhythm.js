@@ -14,6 +14,11 @@ class RhythmSequence {
     this.generate();
   }
 
+  setLength(length) {
+    this.length = length;
+    this.generate();
+  }
+
   generate() {
     this.sequence = [];
     for (let i = 0; i < this.length; i++) {

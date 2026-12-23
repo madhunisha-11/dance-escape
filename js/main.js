@@ -140,12 +140,15 @@
     currentLevel = lvl;
     completedMoves = 0;
     rhythm.score = 0;
+    arena.setLevel(lvl);
+    const seqLen = lvl === '01' ? 4 : lvl === '02' ? 6 : 8;
+    rhythm.setLength(seqLen);
     timeRemaining = levelTimeLimits[lvl] !== undefined ? levelTimeLimits[lvl] : 45;
     hudHint.innerHTML = timeRemaining === null
       ? 'TRAINING: No timer! Follow the <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> sequence, then walk (<kbd>WASD</kbd>) to the EXIT.'
       : 'Move: <kbd>WASD</kbd> &bull; Dance Moves: <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd>';
     showOverlay('hud');
-    audio.startMusic(120);
+    audio.startMusic(arena.bpm);
   }
 
   function showOverlay(name) {
