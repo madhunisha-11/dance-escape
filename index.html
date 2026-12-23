@@ -84,8 +84,18 @@
     <!-- Placeholder Playing HUD -->
     <div id="game-hud" class="overlay hidden">
       <div class="hud-top">
-        <span id="hud-level">LEVEL 01</span>
-        <div id="sequence-bar" class="sequence-bar" aria-label="Dance Sequence"></div>
+        <div class="hud-stats">
+          <span id="hud-level" class="hud-badge">LEVEL 01</span>
+          <span id="hud-score" class="hud-badge">SCORE: 0</span>
+          <span id="hud-moves" class="hud-badge">MOVES: 0</span>
+        </div>
+        <div class="hud-center-group">
+          <div id="sequence-bar" class="sequence-bar" aria-label="Dance Sequence"></div>
+          <div class="progress-wrap" aria-label="Sequence Progress">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+            <span id="hud-progress-text" class="progress-text">0 / 4</span>
+          </div>
+        </div>
         <button id="btn-hud-menu" class="btn btn-small">MENU</button>
       </div>
       <div class="hud-center-msg">

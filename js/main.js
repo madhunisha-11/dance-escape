@@ -19,6 +19,10 @@
   const btnInstructionsBack = document.getElementById('btn-instructions-back');
   const btnHudMenu = document.getElementById('btn-hud-menu');
   const hudLevel = document.getElementById('hud-level');
+  const hudScore = document.getElementById('hud-score');
+  const hudMoves = document.getElementById('hud-moves');
+  const hudProgressFill = document.getElementById('hud-progress-fill');
+  const hudProgressText = document.getElementById('hud-progress-text');
   const sequenceBar = document.getElementById('sequence-bar');
 
   const background = new BackgroundAnimation();
@@ -28,6 +32,8 @@
   const feedback = new FeedbackSystem();
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
+  let currentLevel = '01';
+  let completedMoves = 0;
   let width = 0;
   let height = 0;
   let lastTime = performance.now();
@@ -80,6 +86,17 @@
     });
   }
 
+  function updateHUD() {
+    hudLevel.textContent = `LEVEL ${currentLevel}`;
+    hudScore.textContent = `SCORE: ${rhythm.score}`;
+    hudMoves.textContent = `MOVES: ${completedMoves}`;
+    const total = rhythm.sequence.length;
+    const done = rhythm.currentIndex;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    hudProgressFill.style.width = `${pct}%`;
+    hudProgressText.textContent = `${done} / ${total}`;
+  }
+
   function showOverlay(name) {
     isPlaying = name === 'hud';
     if (isPlaying) {
@@ -87,6 +104,7 @@
       arena.lockDoor();
       rhythm.generate();
       renderSequence();
+      updateHUD();
     }
     Object.entries(overlays).forEach(([key, el]) => {
       if (key === name) {
@@ -111,7 +129,9 @@
   // Event listeners
   btnPlay.addEventListener('click', () => {
     playClickTone(640);
-    hudLevel.textContent = 'LEVEL 01';
+    currentLevel = '01';
+    completedMoves = 0;
+    rhythm.score = 0;
     showOverlay('hud');
   });
 
@@ -145,8 +165,9 @@
   document.querySelectorAll('.level-item').forEach((item) => {
     item.addEventListener('click', () => {
       playClickTone(680);
-      const lvl = item.getAttribute('data-level').padStart(2, '0');
-      hudLevel.textContent = `LEVEL ${lvl}`;
+      currentLevel = item.getAttribute('data-level').padStart(2, '0');
+      completedMoves = 0;
+      rhythm.score = 0;
       showOverlay('hud');
     });
   });
@@ -175,22 +196,23 @@
 
       const result = rhythm.validateInput(e.code);
       if (result === 'miss') {
-        hudLevel.textContent = 'WRONG MOVE!';
         feedback.triggerMiss(dancer.x, dancer.y);
         playClickTone(220);
         sequenceBar.classList.add('error');
         setTimeout(() => sequenceBar.classList.remove('error'), 260);
       } else if (result === 'complete') {
+        completedMoves += 1;
         arena.unlockDoor();
-        hudLevel.textContent = `DOOR UNLOCKED! SCORE: ${rhythm.score}`;
         feedback.triggerComplete(dancer.x, dancer.y);
         playClickTone(920);
       } else {
-        hudLevel.textContent = `NICE! ${cmd.label}`;
+        completedMoves += 1;
+        rhythm.score += 25;
         feedback.triggerHit(dancer.x, dancer.y, cmd.label);
         playClickTone(cmd.freq);
       }
       renderSequence();
+      updateHUD();
     } else if (e.code === 'Space') {
       e.preventDefault();
       dancer.triggerDance('groove', 1.1);
