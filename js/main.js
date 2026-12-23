@@ -21,6 +21,7 @@
   const hudLevel = document.getElementById('hud-level');
 
   const background = new BackgroundAnimation();
+  const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
@@ -161,6 +162,8 @@
     background.draw(ctx, width, height);
 
     if (isPlaying) {
+      arena.update(dt);
+      arena.draw(ctx, width, height);
       dancer.update(dt, input, { width, height });
       dancer.draw(ctx);
     }

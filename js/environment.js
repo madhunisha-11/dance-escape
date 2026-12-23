@@ -1,0 +1,172 @@
+class DanceArena {
+  constructor() {
+    this.time = 0;
+    this.bpm = 120;
+    this.tileColors = ['#ff2a85', '#00f0ff', '#9d4edd', '#ffbe0b', '#06d6a0'];
+  }
+
+  update(dt) {
+    this.time += dt;
+  }
+
+  getFloorBounds(width, height) {
+    const marginX = Math.max(40, width * 0.08);
+    const topY = height * 0.38;
+    const bottomY = height - 42;
+    return {
+      left: marginX,
+      right: width - marginX,
+      top: topY,
+      bottom: bottomY,
+      width: width - marginX * 2,
+      height: bottomY - topY
+    };
+  }
+
+  draw(ctx, width, height) {
+    const beatPhase = (this.time * (this.bpm / 60)) % 1;
+    const pulse = Math.pow(1 - beatPhase, 3);
+    const floor = this.getFloorBounds(width, height);
+
+    this.drawSpotlights(ctx, width, height, pulse);
+    this.drawFloorTiles(ctx, floor, pulse);
+    this.drawDecorations(ctx, floor, pulse);
+    this.drawExitDoor(ctx, floor, pulse);
+  }
+
+  drawSpotlights(ctx, width, height, pulse) {
+    const lights = [
+      { x: width * 0.15, color: 'rgba(0, 240, 255, 0.12)', angle: Math.sin(this.time * 1.3) * 0.25 },
+      { x: width * 0.5, color: 'rgba(255, 42, 133, 0.12)', angle: Math.cos(this.time * 1.1) * 0.2 },
+      { x: width * 0.85, color: 'rgba(157, 78, 221, 0.12)', angle: -Math.sin(this.time * 1.3) * 0.25 }
+    ];
+
+    for (const light of lights) {
+      ctx.save();
+      ctx.translate(light.x, 0);
+      ctx.rotate(light.angle);
+      const grad = ctx.createLinearGradient(0, 0, 0, height * 0.85);
+      grad.addColorStop(0, light.color);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(150 + pulse * 30, height * 0.85);
+      ctx.lineTo(-150 - pulse * 30, height * 0.85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawFloorTiles(ctx, floor, pulse) {
+    const cols = 10;
+    const rows = 6;
+    const tileW = floor.width / cols;
+    const tileH = floor.height / rows;
+    const beatStep = Math.floor(this.time * (this.bpm / 60));
+
+    ctx.save();
+    // Arena base
+    ctx.fillStyle = 'rgba(12, 8, 30, 0.82)';
+    ctx.fillRect(floor.left, floor.top, floor.width, floor.height);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const colorIdx = (r + c + beatStep) % this.tileColors.length;
+        const isLit = (r + c + beatStep) % 2 === 0;
+        const alpha = isLit ? 0.18 + pulse * 0.22 : 0.06;
+
+        ctx.fillStyle = this.hexToRgba(this.tileColors[colorIdx], alpha);
+        ctx.fillRect(
+          floor.left + c * tileW + 2,
+          floor.top + r * tileH + 2,
+          tileW - 4,
+          tileH - 4
+        );
+      }
+    }
+
+    // Glowing arena border
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 14;
+    ctx.strokeRect(floor.left, floor.top, floor.width, floor.height);
+    ctx.restore();
+  }
+
+  drawDecorations(ctx, floor, pulse) {
+    // Left & Right Neon Speakers
+    const speakerW = 34;
+    const speakerH = 68;
+    const positions = [
+      { x: floor.left - speakerW - 12, y: floor.top + 20 },
+      { x: floor.right + 12, y: floor.top + 20 },
+      { x: floor.left - speakerW - 12, y: floor.bottom - speakerH - 10 },
+      { x: floor.right + 12, y: floor.bottom - speakerH - 10 }
+    ];
+
+    for (const pos of positions) {
+      ctx.save();
+      ctx.fillStyle = '#140e2e';
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 2;
+      ctx.fillRect(pos.x, pos.y, speakerW, speakerH);
+      ctx.strokeRect(pos.x, pos.y, speakerW, speakerH);
+
+      // Woofer cones pulsing to the beat
+      const coneR = 9 + pulse * 3;
+      ctx.fillStyle = '#00f0ff';
+      ctx.beginPath();
+      ctx.arc(pos.x + speakerW / 2, pos.y + 22, coneR, 0, Math.PI * 2);
+      ctx.arc(pos.x + speakerW / 2, pos.y + 48, coneR * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawExitDoor(ctx, floor, pulse) {
+    const doorW = 74;
+    const doorH = 86;
+    const doorX = floor.left + floor.width * 0.5 - doorW * 0.5;
+    const doorY = floor.top - doorH + 4;
+
+    ctx.save();
+    // Doorway glow
+    const glowGrad = ctx.createLinearGradient(doorX, doorY, doorX, doorY + doorH + 40);
+    glowGrad.addColorStop(0, `rgba(6, 214, 160, ${0.45 + pulse * 0.25})`);
+    glowGrad.addColorStop(1, 'rgba(6, 214, 160, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(doorX - 16, doorY, doorW + 32, doorH + 40);
+
+    // Door frame
+    ctx.fillStyle = '#0b1d26';
+    ctx.strokeStyle = '#06d6a0';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#06d6a0';
+    ctx.shadowBlur = 16;
+    ctx.fillRect(doorX, doorY, doorW, doorH);
+    ctx.strokeRect(doorX, doorY, doorW, doorH);
+
+    // Inner door light
+    ctx.fillStyle = `rgba(6, 214, 160, ${0.25 + pulse * 0.2})`;
+    ctx.fillRect(doorX + 8, doorY + 8, doorW - 16, doorH - 12);
+
+    // EXIT sign
+    ctx.fillStyle = '#06d6a0';
+    ctx.font = 'bold 14px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', doorX + doorW / 2, doorY - 10);
+    ctx.restore();
+  }
+
+  hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+}
