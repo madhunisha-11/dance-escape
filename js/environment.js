@@ -3,10 +3,23 @@ class DanceArena {
     this.time = 0;
     this.bpm = 120;
     this.tileColors = ['#ff2a85', '#00f0ff', '#9d4edd', '#ffbe0b', '#06d6a0'];
+    this.doorLocked = true;
+    this.doorOpenProgress = 0;
+  }
+
+  lockDoor() {
+    this.doorLocked = true;
+    this.doorOpenProgress = 0;
+  }
+
+  unlockDoor() {
+    this.doorLocked = false;
   }
 
   update(dt) {
     this.time += dt;
+    const target = this.doorLocked ? 0 : 1;
+    this.doorOpenProgress += (target - this.doorOpenProgress) * Math.min(1, dt * 4);
   }
 
   getFloorBounds(width, height) {
@@ -176,33 +189,54 @@ class DanceArena {
     const doorH = 86;
     const doorX = floor.left + floor.width * 0.5 - doorW * 0.5;
     const doorY = floor.top - doorH + 4;
+    const isLocked = this.doorLocked;
+    const accent = isLocked ? '#ff2a85' : '#06d6a0';
 
     ctx.save();
     // Doorway glow
     const glowGrad = ctx.createLinearGradient(doorX, doorY, doorX, doorY + doorH + 40);
-    glowGrad.addColorStop(0, `rgba(6, 214, 160, ${0.45 + pulse * 0.25})`);
+    glowGrad.addColorStop(0, isLocked ? 'rgba(255, 42, 133, 0.25)' : `rgba(6, 214, 160, ${0.45 + pulse * 0.25})`);
     glowGrad.addColorStop(1, 'rgba(6, 214, 160, 0)');
     ctx.fillStyle = glowGrad;
     ctx.fillRect(doorX - 16, doorY, doorW + 32, doorH + 40);
 
     // Door frame
     ctx.fillStyle = '#0b1d26';
-    ctx.strokeStyle = '#06d6a0';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 3;
-    ctx.shadowColor = '#06d6a0';
+    ctx.shadowColor = accent;
     ctx.shadowBlur = 16;
     ctx.fillRect(doorX, doorY, doorW, doorH);
     ctx.strokeRect(doorX, doorY, doorW, doorH);
 
-    // Inner door light
-    ctx.fillStyle = `rgba(6, 214, 160, ${0.25 + pulse * 0.2})`;
-    ctx.fillRect(doorX + 8, doorY + 8, doorW - 16, doorH - 12);
+    // Inner portal light (brightens as door opens)
+    ctx.fillStyle = isLocked
+      ? 'rgba(255, 42, 133, 0.14)'
+      : `rgba(6, 214, 160, ${0.25 + this.doorOpenProgress * 0.55})`;
+    ctx.fillRect(doorX + 6, doorY + 6, doorW - 12, doorH - 10);
 
-    // EXIT sign
-    ctx.fillStyle = '#06d6a0';
+    // Sliding double door panels
+    const panelW = (doorW - 12) / 2;
+    const slide = panelW * this.doorOpenProgress;
+    ctx.fillStyle = '#181036';
+    ctx.fillRect(doorX + 6, doorY + 6, panelW - slide, doorH - 10);
+    ctx.fillRect(doorX + 6 + panelW + slide, doorY + 6, panelW - slide, doorH - 10);
+
+    // Lock bar when locked
+    if (isLocked) {
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(doorX + 14, doorY + doorH * 0.5);
+      ctx.lineTo(doorX + doorW - 14, doorY + doorH * 0.5);
+      ctx.stroke();
+    }
+
+    // EXIT / LOCKED sign
+    ctx.fillStyle = accent;
     ctx.font = 'bold 14px Orbitron, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('EXIT', doorX + doorW / 2, doorY - 10);
+    ctx.fillText(isLocked ? 'LOCKED' : 'EXIT', doorX + doorW / 2, doorY - 10);
     ctx.restore();
   }
 

@@ -84,6 +84,7 @@
     isPlaying = name === 'hud';
     if (isPlaying) {
       dancer.setPosition(width * 0.5, height * 0.72);
+      arena.lockDoor();
       rhythm.generate();
       renderSequence();
     }
@@ -180,7 +181,8 @@
         sequenceBar.classList.add('error');
         setTimeout(() => sequenceBar.classList.remove('error'), 260);
       } else if (result === 'complete') {
-        hudLevel.textContent = `COMPLETE! SCORE: ${rhythm.score}`;
+        arena.unlockDoor();
+        hudLevel.textContent = `DOOR UNLOCKED! SCORE: ${rhythm.score}`;
         feedback.triggerComplete(dancer.x, dancer.y);
         playClickTone(920);
       } else {
@@ -223,7 +225,7 @@
       feedback.update(dt);
       feedback.draw(ctx);
 
-      if (dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
+      if (!arena.doorLocked && dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
         hudLevel.textContent = 'ESCAPED!';
       }
     }
