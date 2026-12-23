@@ -1,0 +1,303 @@
+:root {
+  --bg-dark: #070514;
+  --neon-pink: #ff2a85;
+  --neon-cyan: #00f0ff;
+  --neon-purple: #9d4edd;
+  --glass-bg: rgba(13, 10, 32, 0.72);
+  --glass-border: rgba(0, 240, 255, 0.28);
+  --text-main: #f5f7ff;
+  --text-muted: #a5acc9;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#gameCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 10;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.97);
+}
+
+.overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.menu-card,
+.panel-card {
+  width: min(460px, 100%);
+  padding: 2.5rem 2rem;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 0 40px rgba(0, 240, 255, 0.14),
+    0 0 80px rgba(255, 42, 133, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.title-wrapper {
+  margin-bottom: 2.2rem;
+}
+
+.subtitle {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.34em;
+  color: var(--neon-cyan);
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+}
+
+.game-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(2.2rem, 6vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  background: linear-gradient(135deg, #ffffff 15%, var(--neon-cyan) 55%, var(--neon-pink) 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 42, 133, 0.45));
+  animation: titlePulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes titlePulse {
+  from {
+    filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.4));
+  }
+  to {
+    filter: drop-shadow(0 0 26px rgba(255, 42, 133, 0.7));
+  }
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.95rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--neon-pink), #c9184a);
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(255, 42, 133, 0.45);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(255, 42, 133, 0.7);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  background: rgba(0, 240, 255, 0.12);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+}
+
+.btn-secondary.muted {
+  color: var(--text-muted);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.btn-icon {
+  font-size: 1.05rem;
+}
+
+/* Panels */
+.panel-card h2 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  color: var(--neon-cyan);
+  margin-bottom: 1.5rem;
+}
+
+.levels-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.6rem;
+}
+
+.level-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.95rem 1.2rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-main);
+  font-family: 'Outfit', sans-serif;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.level-item:hover {
+  border-color: var(--neon-pink);
+  background: rgba(255, 42, 133, 0.14);
+  transform: translateX(4px);
+}
+
+.level-num {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  color: var(--neon-cyan);
+}
+
+.level-name {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.level-bpm {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.instructions-list {
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.instructions-list strong {
+  color: var(--text-main);
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  margin: 0 0.1rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.78rem;
+  color: var(--neon-cyan);
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 5px;
+}
+
+/* Playing HUD */
+#game-hud {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  pointer-events: none;
+}
+
+#game-hud.active {
+  pointer-events: auto;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+#hud-level {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  letter-spacing: 0.12em;
+}
+
+.btn-small {
+  width: auto;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  background: var(--glass-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-border);
+}
+
+.hud-center-msg {
+  margin: auto;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+}

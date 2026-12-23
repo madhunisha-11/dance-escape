@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dance Escape</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="overlay active">
+      <div class="menu-card">
+        <div class="title-wrapper">
+          <span class="subtitle">RHYTHM &bull; DODGE &bull; SURVIVE</span>
+          <h1 class="game-title" data-text="DANCE ESCAPE">DANCE ESCAPE</h1>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="btn-play" class="btn btn-primary">
+            <span class="btn-icon">&#9654;</span>
+            <span>PLAY</span>
+          </button>
+          <button id="btn-levels" class="btn btn-secondary">
+            <span class="btn-icon">&#9776;</span>
+            <span>LEVELS</span>
+          </button>
+          <button id="btn-instructions" class="btn btn-secondary">
+            <span class="btn-icon">&#9432;</span>
+            <span>INSTRUCTIONS</span>
+          </button>
+          <button id="btn-sound" class="btn btn-secondary" aria-pressed="true">
+            <span class="btn-icon" id="sound-icon">&#128266;</span>
+            <span id="sound-label">SOUND: ON</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Levels Panel -->
+    <div id="levels-panel" class="overlay hidden">
+      <div class="panel-card">
+        <h2>SELECT LEVEL</h2>
+        <div class="levels-grid">
+          <button class="level-item" data-level="1">
+            <span class="level-num">01</span>
+            <span class="level-name">Neon Warmup</span>
+            <span class="level-bpm">110 BPM</span>
+          </button>
+          <button class="level-item" data-level="2">
+            <span class="level-num">02</span>
+            <span class="level-name">Laser Floor</span>
+            <span class="level-bpm">128 BPM</span>
+          </button>
+          <button class="level-item" data-level="3">
+            <span class="level-num">03</span>
+            <span class="level-name">Hyperstrobe</span>
+            <span class="level-bpm">145 BPM</span>
+          </button>
+        </div>
+        <button id="btn-levels-back" class="btn btn-secondary btn-back">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Instructions Panel -->
+    <div id="instructions-panel" class="overlay hidden">
+      <div class="panel-card">
+        <h2>HOW TO PLAY</h2>
+        <ul class="instructions-list">
+          <li><strong>Move:</strong> Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrow Keys</kbd> to groove across the dance floor.</li>
+          <li><strong>Dodge:</strong> Avoid incoming laser beams and beat hazards synced to the music.</li>
+          <li><strong>Dash:</strong> Press <kbd>Space</kbd> for a quick invulnerable step-dash on the beat.</li>
+          <li><strong>Survive:</strong> Stay in rhythm until the track ends to escape!</li>
+        </ul>
+        <button id="btn-instructions-back" class="btn btn-secondary btn-back">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Placeholder Playing HUD -->
+    <div id="game-hud" class="overlay hidden">
+      <div class="hud-top">
+        <span id="hud-level">LEVEL 01</span>
+        <button id="btn-hud-menu" class="btn btn-small">MENU</button>
+      </div>
+      <div class="hud-center-msg">
+        <p>Game Canvas Ready &mdash; Gameplay coming in Phase 3!</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/background.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

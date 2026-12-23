@@ -1,0 +1,139 @@
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const overlays = {
+    menu: document.getElementById('main-menu'),
+    levels: document.getElementById('levels-panel'),
+    instructions: document.getElementById('instructions-panel'),
+    hud: document.getElementById('game-hud')
+  };
+
+  const btnPlay = document.getElementById('btn-play');
+  const btnLevels = document.getElementById('btn-levels');
+  const btnInstructions = document.getElementById('btn-instructions');
+  const btnSound = document.getElementById('btn-sound');
+  const soundIcon = document.getElementById('sound-icon');
+  const soundLabel = document.getElementById('sound-label');
+  const btnLevelsBack = document.getElementById('btn-levels-back');
+  const btnInstructionsBack = document.getElementById('btn-instructions-back');
+  const btnHudMenu = document.getElementById('btn-hud-menu');
+  const hudLevel = document.getElementById('hud-level');
+
+  const background = new BackgroundAnimation();
+  let width = 0;
+  let height = 0;
+  let lastTime = performance.now();
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function playClickTone(freq = 520) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.12);
+    } catch {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  }
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    background.init(width, height);
+  }
+
+  function showOverlay(name) {
+    Object.entries(overlays).forEach(([key, el]) => {
+      if (key === name) {
+        el.classList.remove('hidden');
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active');
+        el.classList.add('hidden');
+      }
+    });
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    btnSound.setAttribute('aria-pressed', String(soundEnabled));
+    btnSound.classList.toggle('muted', !soundEnabled);
+    soundIcon.innerHTML = soundEnabled ? '&#128266;' : '&#128263;';
+    soundLabel.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+    if (soundEnabled) playClickTone(660);
+  }
+
+  // Event listeners
+  btnPlay.addEventListener('click', () => {
+    playClickTone(640);
+    hudLevel.textContent = 'LEVEL 01';
+    showOverlay('hud');
+  });
+
+  btnLevels.addEventListener('click', () => {
+    playClickTone(520);
+    showOverlay('levels');
+  });
+
+  btnInstructions.addEventListener('click', () => {
+    playClickTone(520);
+    showOverlay('instructions');
+  });
+
+  btnSound.addEventListener('click', toggleSound);
+
+  btnLevelsBack.addEventListener('click', () => {
+    playClickTone(420);
+    showOverlay('menu');
+  });
+
+  btnInstructionsBack.addEventListener('click', () => {
+    playClickTone(420);
+    showOverlay('menu');
+  });
+
+  btnHudMenu.addEventListener('click', () => {
+    playClickTone(420);
+    showOverlay('menu');
+  });
+
+  document.querySelectorAll('.level-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      playClickTone(680);
+      const lvl = item.getAttribute('data-level').padStart(2, '0');
+      hudLevel.textContent = `LEVEL ${lvl}`;
+      showOverlay('hud');
+    });
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    background.update(dt, width, height);
+    background.draw(ctx, width, height);
+
+    requestAnimationFrame(loop);
+  }
+
+  resizeCanvas();
+  requestAnimationFrame(loop);
+})();
