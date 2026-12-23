@@ -30,10 +30,13 @@
   const sequenceBar = document.getElementById('sequence-bar');
   const resultTitle = document.getElementById('result-title');
   const resultSummary = document.getElementById('result-summary');
+  const btnResultNext = document.getElementById('btn-result-next');
   const btnResultRetry = document.getElementById('btn-result-retry');
   const btnResultMenu = document.getElementById('btn-result-menu');
 
   const levelTimeLimits = { '01': null, '02': 35, '03': 30 };
+  const levelBpms = { '01': '110 BPM', '02': '128 BPM', '03': '145 BPM' };
+  let unlockedLevel = Number(localStorage.getItem('danceEscapeUnlockedLevel') || 1);
   const background = new BackgroundAnimation();
   const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
@@ -97,13 +100,37 @@
     hudProgressText.textContent = `${done} / ${total}`;
   }
 
+  function refreshLevelButtons() {
+    document.querySelectorAll('.level-item').forEach((item) => {
+      const lvlNum = Number(item.getAttribute('data-level'));
+      const key = String(lvlNum).padStart(2, '0');
+      const isUnlocked = lvlNum <= unlockedLevel;
+      item.disabled = !isUnlocked;
+      const bpmEl = item.querySelector('.level-bpm');
+      if (bpmEl) {
+        bpmEl.textContent = isUnlocked ? levelBpms[key] : 'LOCKED';
+      }
+    });
+  }
+
   function endGame(won) {
     isPlaying = false;
     audio.stopMusic();
-    resultTitle.textContent = won ? 'LEVEL COMPLETE!' : "TIME'S UP!";
+    const lvlNum = Number(currentLevel);
+    if (won && lvlNum >= unlockedLevel && lvlNum < 3) {
+      unlockedLevel = lvlNum + 1;
+      localStorage.setItem('danceEscapeUnlockedLevel', String(unlockedLevel));
+      refreshLevelButtons();
+    }
+
+    resultTitle.textContent = won ? `LEVEL ${currentLevel} COMPLETE!` : "TIME'S UP!";
     resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
     const timeText = timeRemaining === null ? 'Training' : `${Math.max(0, Math.ceil(timeRemaining))}s`;
     resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${timeText}`;
+
+    const hasNext = won && lvlNum < 3;
+    btnResultNext.classList.toggle('hidden', !hasNext);
+
     if (won) audio.playWin();
     else audio.playLose();
     showOverlay('result');
@@ -190,6 +217,12 @@
     audio.stopMusic();
     playClickTone(420);
     showOverlay('menu');
+  });
+
+  btnResultNext.addEventListener('click', () => {
+    playClickTone(680);
+    const nextLvl = String(Number(currentLevel) + 1).padStart(2, '0');
+    startLevel(nextLvl);
   });
 
   btnResultRetry.addEventListener('click', () => {
@@ -301,6 +334,7 @@
     requestAnimationFrame(loop);
   }
 
+  refreshLevelButtons();
   resizeCanvas();
   requestAnimationFrame(loop);
 })();

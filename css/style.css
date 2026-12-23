@@ -209,10 +209,19 @@ body {
   transition: all 0.18s ease;
 }
 
-.level-item:hover {
+.level-item:hover:not(:disabled) {
   border-color: var(--neon-pink);
   background: rgba(255, 42, 133, 0.14);
   transform: translateX(4px);
+}
+
+.level-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .level-num {

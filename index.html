@@ -52,15 +52,15 @@
             <span class="level-name">Neon Warmup</span>
             <span class="level-bpm">110 BPM</span>
           </button>
-          <button class="level-item" data-level="2">
+          <button class="level-item" data-level="2" disabled>
             <span class="level-num">02</span>
             <span class="level-name">Laser Floor</span>
-            <span class="level-bpm">128 BPM</span>
+            <span class="level-bpm">LOCKED</span>
           </button>
-          <button class="level-item" data-level="3">
+          <button class="level-item" data-level="3" disabled>
             <span class="level-num">03</span>
             <span class="level-name">Hyperstrobe</span>
-            <span class="level-bpm">145 BPM</span>
+            <span class="level-bpm">LOCKED</span>
           </button>
         </div>
         <button id="btn-levels-back" class="btn btn-secondary btn-back">BACK TO MENU</button>
@@ -113,7 +113,8 @@
         <h2 id="result-title">LEVEL COMPLETE!</h2>
         <p id="result-summary" class="result-summary">Score: 0 &bull; Moves: 0</p>
         <div class="menu-buttons">
-          <button id="btn-result-retry" class="btn btn-primary">PLAY AGAIN</button>
+          <button id="btn-result-next" class="btn btn-primary hidden">NEXT LEVEL</button>
+          <button id="btn-result-retry" class="btn btn-secondary">PLAY AGAIN</button>
           <button id="btn-result-menu" class="btn btn-secondary">MAIN MENU</button>
         </div>
       </div>
