@@ -19,10 +19,12 @@
   const btnInstructionsBack = document.getElementById('btn-instructions-back');
   const btnHudMenu = document.getElementById('btn-hud-menu');
   const hudLevel = document.getElementById('hud-level');
+  const sequenceBar = document.getElementById('sequence-bar');
 
   const background = new BackgroundAnimation();
   const arena = new DanceArena();
   const dancer = new Dancer(0, 0);
+  const rhythm = new RhythmSequence(4);
   const input = { left: false, right: false, up: false, down: false };
   let isPlaying = false;
   let width = 0;
@@ -65,10 +67,24 @@
     }
   }
 
+  function renderSequence() {
+    sequenceBar.innerHTML = '';
+    rhythm.sequence.forEach((cmd, idx) => {
+      const step = document.createElement('div');
+      step.className = 'seq-step';
+      if (idx < rhythm.currentIndex) step.classList.add('done');
+      else if (idx === rhythm.currentIndex) step.classList.add('current');
+      step.textContent = rhythm.symbols[cmd];
+      sequenceBar.appendChild(step);
+    });
+  }
+
   function showOverlay(name) {
     isPlaying = name === 'hud';
     if (isPlaying) {
       dancer.setPosition(width * 0.5, height * 0.72);
+      rhythm.generate();
+      renderSequence();
     }
     Object.entries(overlays).forEach(([key, el]) => {
       if (key === name) {
@@ -154,8 +170,21 @@
       e.preventDefault();
       const cmd = danceCommands[e.code];
       dancer.triggerDance(cmd.move, 0.9);
-      hudLevel.textContent = `MOVE: ${cmd.label}`;
-      playClickTone(cmd.freq);
+
+      const result = rhythm.validateInput(e.code);
+      if (result === 'miss') {
+        hudLevel.textContent = 'MISS! TRY AGAIN';
+        playClickTone(220);
+        sequenceBar.classList.add('error');
+        setTimeout(() => sequenceBar.classList.remove('error'), 260);
+      } else if (result === 'complete') {
+        hudLevel.textContent = `COMBO! SCORE: ${rhythm.score}`;
+        playClickTone(920);
+      } else {
+        hudLevel.textContent = `MOVE: ${cmd.label}`;
+        playClickTone(cmd.freq);
+      }
+      renderSequence();
     } else if (e.code === 'Space') {
       e.preventDefault();
       dancer.triggerDance('groove', 1.1);
