@@ -124,10 +124,18 @@
       refreshLevelButtons();
     }
 
-    resultTitle.textContent = won ? `LEVEL ${currentLevel} COMPLETE!` : "TIME'S UP!";
-    resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
-    const timeText = timeRemaining === null ? 'Training' : `${Math.max(0, Math.ceil(timeRemaining))}s`;
-    resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${timeText}`;
+    const isFinalVictory = won && lvlNum === 3;
+    if (isFinalVictory) {
+      feedback.triggerComplete(dancer.x, dancer.y);
+      resultTitle.textContent = 'GRAND VICTORY!';
+      resultTitle.style.color = '#ffbe0b';
+      resultSummary.textContent = `ALL LEVELS CLEARED! • Total Score: ${rhythm.score} • Moves: ${completedMoves}`;
+    } else {
+      resultTitle.textContent = won ? `LEVEL ${currentLevel} COMPLETE!` : "TIME'S UP!";
+      resultTitle.style.color = won ? '#06d6a0' : '#ff2a85';
+      const timeText = timeRemaining === null ? 'Training' : `${Math.max(0, Math.ceil(timeRemaining))}s`;
+      resultSummary.textContent = `Score: ${rhythm.score} • Moves: ${completedMoves} • Time Left: ${timeText}`;
+    }
 
     const hasNext = won && lvlNum < 3;
     btnResultNext.classList.toggle('hidden', !hasNext);
