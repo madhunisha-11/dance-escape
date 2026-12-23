@@ -144,6 +144,7 @@
     arena.setLevel(lvl);
     const seqLen = lvl === '01' ? 4 : lvl === '02' ? 6 : 8;
     rhythm.setLength(seqLen);
+    rhythm.setMoveWindow(lvl === '01' ? null : lvl === '02' ? 2.5 : 2.0);
     timeRemaining = levelTimeLimits[lvl] !== undefined ? levelTimeLimits[lvl] : 45;
     hudHint.innerHTML = timeRemaining === null
       ? 'TRAINING: No timer! Follow the <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> sequence, then walk (<kbd>WASD</kbd>) to the EXIT.'
@@ -269,20 +270,19 @@
       dancer.triggerDance(cmd.move, 0.9);
 
       const result = rhythm.validateInput(e.code);
-      if (result === 'miss') {
+      if (result.status === 'miss') {
         feedback.triggerMiss(dancer.x, dancer.y);
         audio.playWrong();
         sequenceBar.classList.add('error');
         setTimeout(() => sequenceBar.classList.remove('error'), 260);
-      } else if (result === 'complete') {
+      } else if (result.status === 'complete') {
         completedMoves += 1;
         arena.unlockDoor();
         feedback.triggerComplete(dancer.x, dancer.y);
         audio.playDoorOpen();
       } else {
         completedMoves += 1;
-        rhythm.score += 25;
-        feedback.triggerHit(dancer.x, dancer.y, cmd.label);
+        feedback.triggerHit(dancer.x, dancer.y, result.rating.label);
         audio.playCorrect(cmd.freq);
       }
       renderSequence();
@@ -312,6 +312,11 @@
     if (isPlaying) {
       if (timeRemaining !== null) {
         timeRemaining -= dt;
+        if (rhythm.update(dt) === 'timeout') {
+          feedback.triggerMiss(dancer.x, dancer.y);
+          audio.playWrong();
+          renderSequence();
+        }
       }
       updateHUD();
 

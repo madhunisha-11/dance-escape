@@ -11,7 +11,25 @@ class RhythmSequence {
     this.sequence = [];
     this.currentIndex = 0;
     this.score = 0;
+    this.moveElapsed = 0;
+    this.moveWindow = null; // null = no per-move limit (training)
     this.generate();
+  }
+
+  setMoveWindow(seconds) {
+    this.moveWindow = seconds;
+    this.moveElapsed = 0;
+  }
+
+  update(dt) {
+    if (this.moveWindow === null || this.currentIndex === 0) return null;
+    this.moveElapsed += dt;
+    if (this.moveElapsed >= this.moveWindow) {
+      this.currentIndex = 0;
+      this.moveElapsed = 0;
+      return 'timeout';
+    }
+    return null;
   }
 
   setLength(length) {
@@ -26,22 +44,33 @@ class RhythmSequence {
       this.sequence.push(cmd);
     }
     this.currentIndex = 0;
+    this.moveElapsed = 0;
+  }
+
+  getTimingRating() {
+    if (this.moveElapsed < 0.75) return { label: 'PERFECT!', bonus: 50 };
+    if (this.moveElapsed < 1.5) return { label: 'GOOD!', bonus: 25 };
+    return { label: 'OK!', bonus: 10 };
   }
 
   validateInput(code) {
     if (!this.commands.includes(code)) return null;
 
     if (code === this.sequence[this.currentIndex]) {
+      const rating = this.getTimingRating();
+      this.moveElapsed = 0;
       this.currentIndex += 1;
       if (this.currentIndex >= this.sequence.length) {
-        this.score += 100;
+        this.score += 100 + rating.bonus;
         this.generate();
-        return 'complete';
+        return { status: 'complete', rating };
       }
-      return 'hit';
+      this.score += rating.bonus;
+      return { status: 'hit', rating };
     } else {
       this.currentIndex = 0;
-      return 'miss';
+      this.moveElapsed = 0;
+      return { status: 'miss', rating: null };
     }
   }
 }
