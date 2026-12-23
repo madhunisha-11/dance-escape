@@ -91,6 +91,11 @@ class DanceArena {
     if (this.level === '03') {
       const y3 = floor.top + (Math.sin(this.time * 2.1) * 0.5 + 0.5) * (floor.height - 36);
       blockers.push({ x: floor.left + floor.width * 0.5 - 18, y: y3, w: 36, h: 36 });
+
+      // Figure-8 / pattern-shifting blocker
+      const orbitX = floor.left + (Math.sin(this.time * 1.6) * 0.4 + 0.5) * (floor.width - 36);
+      const orbitY = floor.top + (Math.sin(this.time * 3.2) * 0.35 + 0.5) * (floor.height - 36);
+      blockers.push({ x: orbitX, y: orbitY, w: 34, h: 34 });
     }
     return blockers;
   }
