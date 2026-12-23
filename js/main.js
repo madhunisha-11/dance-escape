@@ -162,10 +162,18 @@
     background.draw(ctx, width, height);
 
     if (isPlaying) {
+      const floorBounds = arena.getFloorBounds(width, height);
+      const obstacles = arena.getObstacles(width, height);
+      const exitBounds = arena.getExitBounds(width, height);
+
       arena.update(dt);
       arena.draw(ctx, width, height);
-      dancer.update(dt, input, { width, height });
+      dancer.update(dt, input, floorBounds, obstacles);
       dancer.draw(ctx);
+
+      if (dancer.collidesWithRect(dancer.x, dancer.y, 18, exitBounds)) {
+        hudLevel.textContent = 'ESCAPED!';
+      }
     }
 
     requestAnimationFrame(loop);

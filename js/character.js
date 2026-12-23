@@ -22,7 +22,7 @@ class Dancer {
     this.danceTimer = duration;
   }
 
-  update(dt, input, bounds) {
+  update(dt, input, floorBounds, obstacles = []) {
     this.animTime += dt;
 
     let moveX = 0;
@@ -41,15 +41,31 @@ class Dancer {
     this.vx = moveX * this.speed;
     this.vy = moveY * this.speed;
 
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
+    const prevX = this.x;
+    const prevY = this.y;
+    const radius = 18;
 
-    // Keep dancer within the dance floor bounds
-    const padX = 48;
-    const minY = bounds.height * 0.48;
-    const maxY = bounds.height - 64;
-    this.x = Math.max(padX, Math.min(bounds.width - padX, this.x));
-    this.y = Math.max(minY, Math.min(maxY, this.y));
+    // Move X and resolve obstacle collisions
+    this.x += this.vx * dt;
+    for (const obs of obstacles) {
+      if (this.collidesWithRect(this.x, this.y, radius, obs)) {
+        this.x = prevX;
+        break;
+      }
+    }
+
+    // Move Y and resolve obstacle collisions
+    this.y += this.vy * dt;
+    for (const obs of obstacles) {
+      if (this.collidesWithRect(this.x, this.y, radius, obs)) {
+        this.y = prevY;
+        break;
+      }
+    }
+
+    // Keep dancer within the dance floor boundaries
+    this.x = Math.max(floorBounds.left + radius, Math.min(floorBounds.right - radius, this.x));
+    this.y = Math.max(floorBounds.top + radius, Math.min(floorBounds.bottom - 8, this.y));
 
     if (moveX !== 0) {
       this.facing = moveX > 0 ? 1 : -1;
@@ -79,6 +95,14 @@ class Dancer {
       this.trail[i].alpha -= dt * 1.8;
       if (this.trail[i].alpha <= 0) this.trail.splice(i, 1);
     }
+  }
+
+  collidesWithRect(cx, cy, radius, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy < radius * radius;
   }
 
   draw(ctx) {

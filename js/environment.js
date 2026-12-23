@@ -23,6 +23,35 @@ class DanceArena {
     };
   }
 
+  getObstacles(width, height) {
+    const floor = this.getFloorBounds(width, height);
+    return [
+      {
+        x: floor.left + floor.width * 0.25 - 18,
+        y: floor.top + floor.height * 0.35 - 18,
+        w: 36,
+        h: 36
+      },
+      {
+        x: floor.left + floor.width * 0.75 - 18,
+        y: floor.top + floor.height * 0.65 - 18,
+        w: 36,
+        h: 36
+      }
+    ];
+  }
+
+  getExitBounds(width, height) {
+    const floor = this.getFloorBounds(width, height);
+    const doorW = 74;
+    return {
+      x: floor.left + floor.width * 0.5 - doorW * 0.5,
+      y: floor.top - 10,
+      w: doorW,
+      h: 24
+    };
+  }
+
   draw(ctx, width, height) {
     const beatPhase = (this.time * (this.bpm / 60)) % 1;
     const pulse = Math.pow(1 - beatPhase, 3);
@@ -30,8 +59,23 @@ class DanceArena {
 
     this.drawSpotlights(ctx, width, height, pulse);
     this.drawFloorTiles(ctx, floor, pulse);
+    this.drawObstacles(ctx, this.getObstacles(width, height), pulse);
     this.drawDecorations(ctx, floor, pulse);
     this.drawExitDoor(ctx, floor, pulse);
+  }
+
+  drawObstacles(ctx, obstacles, pulse) {
+    for (const obs of obstacles) {
+      ctx.save();
+      ctx.fillStyle = '#1b0f3a';
+      ctx.strokeStyle = '#ffbe0b';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#ffbe0b';
+      ctx.shadowBlur = 10 + pulse * 6;
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.restore();
+    }
   }
 
   drawSpotlights(ctx, width, height, pulse) {
