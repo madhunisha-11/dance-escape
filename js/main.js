@@ -292,7 +292,14 @@
 
   btnResultRetry.addEventListener('click', () => {
     playClickTone(640);
-    startLevel(currentLevel);
+    if (currentLevel === '03' && resultTitle.textContent === 'GRAND VICTORY!') {
+      unlockedLevel = 1;
+      localStorage.setItem('danceEscapeUnlockedLevel', '1');
+      refreshLevelButtons();
+      startLevel('01');
+    } else {
+      startLevel(currentLevel);
+    }
   });
 
   btnResultMenu.addEventListener('click', () => {
