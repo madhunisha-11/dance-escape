@@ -24,7 +24,7 @@ class Dancer {
     this.danceTimer = duration;
   }
 
-  update(dt, input, floorBounds, obstacles = []) {
+  update(dt, input, floorBounds, obstacles = [], doorConfig = null) {
     this.animTime += dt;
 
     let moveX = 0;
@@ -67,7 +67,14 @@ class Dancer {
 
     // Keep dancer within the dance floor boundaries
     this.x = Math.max(floorBounds.left + radius, Math.min(floorBounds.right - radius, this.x));
-    this.y = Math.max(floorBounds.top + radius, Math.min(floorBounds.bottom - 8, this.y));
+    let minY = floorBounds.top + radius;
+    if (doorConfig && !doorConfig.locked) {
+      const inDoorwayX = this.x >= doorConfig.x + radius * 0.5 && this.x <= doorConfig.x + doorConfig.w - radius * 0.5;
+      if (inDoorwayX) {
+        minY = doorConfig.y;
+      }
+    }
+    this.y = Math.max(minY, Math.min(floorBounds.bottom - 8, this.y));
 
     if (moveX !== 0) {
       this.facing = moveX > 0 ? 1 : -1;

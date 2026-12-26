@@ -391,8 +391,12 @@
 
         if (hitCooldown > 0) hitCooldown -= dt;
 
+        const doorConfig = currentLevel === '02'
+          ? { x: exitBounds.x, w: exitBounds.w, y: exitBounds.y, locked: arena.doorLocked }
+          : null;
+
         arena.update(dt);
-        dancer.update(dt, input, floorBounds, obstacles);
+        dancer.update(dt, input, floorBounds, obstacles, doorConfig);
         feedback.update(dt);
 
         if (hitCooldown <= 0) {
