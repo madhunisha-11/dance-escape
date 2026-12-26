@@ -181,7 +181,10 @@
   function showOverlay(name) {
     isPlaying = name === 'hud';
     if (isPlaying) {
-      dancer.setPosition(width * 0.5, height * 0.72);
+      const startY = currentLevel === '02'
+        ? arena.getFloorBounds(width, height).bottom - 28
+        : height * 0.72;
+      dancer.setPosition(width * 0.5, startY);
       arena.lockDoor();
       rhythm.generate();
       renderSequence();
