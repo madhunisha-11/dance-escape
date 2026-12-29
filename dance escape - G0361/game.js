@@ -100,6 +100,12 @@
   let muted = false;
   let lastTime = 0;
   const activeKeys = [false, false, false, false];
+  const sequence = {
+    steps: [],
+    index: 0,
+    spawnIdx: 0,
+    completedCount: 0,
+  };
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -151,6 +157,26 @@
     if (screen) screen.classList.remove('hidden');
   }
 
+  function generateSequence(levelId) {
+    const patternsL1 = [
+      [0, 1, 2, 3],
+      [0, 3, 1, 2],
+      [1, 2, 1, 2],
+      [3, 2, 1, 0],
+    ];
+    const patternsL2 = [
+      [0, 1, 2, 3, 2],
+      [3, 1, 0, 2, 3],
+      [0, 3, 2, 1, 0],
+      [1, 3, 0, 2, 1],
+    ];
+    const pool = levelId === 2 ? patternsL2 : patternsL1;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    sequence.steps = [...chosen];
+    sequence.index = 0;
+    sequence.spawnIdx = 0;
+  }
+
   function startLevel(idx, resetScore = false) {
     ensureAudio();
     currentLevelIdx = idx;
@@ -180,6 +206,8 @@
     player.glow = 0;
     player.tilt = 0;
     player.scaleY = 1;
+    sequence.completedCount = 0;
+    generateSequence(lvl.id);
     state = 'playing';
 
     hud.classList.remove('hidden');
@@ -273,6 +301,19 @@
       player.scaleY = poseOffsets[laneIdx].scaleY;
       player.actionColor = lane.color;
       player.glow = 1;
+
+      // Advance ordered dance sequence
+      if (laneIdx === sequence.steps[sequence.index]) {
+        sequence.index++;
+        if (sequence.index >= sequence.steps.length) {
+          sequence.completedCount++;
+          escapeProgress += 12;
+          score += 250 * mult;
+          addPopup(player.x, player.y - 95, 'SEQUENCE COMPLETE! +12%', '#2ed573');
+          playTone(783.99, 0.2, 'triangle', 0.16);
+          generateSequence(LEVELS[currentLevelIdx].id);
+        }
+      }
     } else {
       combo = 0;
       misses++;
@@ -351,11 +392,12 @@
     player.y += (player.targetY - player.y) * lerpRate;
     player.glow = Math.max(0, player.glow - dt * 3.2);
 
-    // Spawn notes on beat subdivisions
+    // Spawn notes following the ordered dance sequence
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnTimer = beatInterval * (lvl.id === 1 ? 1 : 0.75);
-      const laneA = Math.floor(Math.random() * 4);
+      const laneA = sequence.steps[sequence.spawnIdx % sequence.steps.length];
+      sequence.spawnIdx++;
       notes.push({ lane: laneA, y: SPAWN_Y });
       if (Math.random() < lvl.doubleChance) {
         const laneB = (laneA + 1 + Math.floor(Math.random() * 3)) % 4;
@@ -744,7 +786,7 @@
   }
 
   function drawMovementSequence() {
-    // Upcoming movement sequence strip on the right side
+    // Ordered dance sequence panel on the right side
     ctx.save();
     const boxX = 925;
     const boxY = 110;
@@ -762,29 +804,42 @@
     ctx.fillStyle = '#b2b6d8';
     ctx.font = '800 11px Segoe UI, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('UPCOMING MOVEMENT SEQUENCE', boxX + 16, boxY + 24);
+    ctx.fillText(`DANCE SEQUENCE  •  CLEARED: ${sequence.completedCount}`, boxX + 16, boxY + 24);
 
-    const upcoming = [...notes]
-      .sort((a, b) => b.y - a.y)
-      .slice(0, 5);
+    const stepCount = sequence.steps.length;
+    const spacing = stepCount > 4 ? 58 : 70;
+    const startX = boxX + (boxW - (stepCount - 1) * spacing) / 2;
 
-    upcoming.forEach((n, idx) => {
-      const lane = LANES[n.lane];
-      const cx = boxX + 42 + idx * 60;
+    sequence.steps.forEach((laneIdx, idx) => {
+      const lane = LANES[laneIdx];
+      const cx = startX + idx * spacing;
       const cy = boxY + 72;
+      const isDone = idx < sequence.index;
+      const isCurrent = idx === sequence.index;
+
       ctx.beginPath();
-      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-      ctx.fillStyle = idx === 0 ? lane.color : 'rgba(255, 255, 255, 0.08)';
-      ctx.fill();
-      ctx.strokeStyle = lane.color;
-      ctx.lineWidth = 2.5;
+      ctx.arc(cx, cy, isCurrent ? 22 + beatPulse * 3 : 20, 0, Math.PI * 2);
+      if (isDone) {
+        ctx.fillStyle = '#2ed573';
+        ctx.fill();
+        ctx.strokeStyle = '#2ed573';
+      } else if (isCurrent) {
+        ctx.fillStyle = lane.color;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.fill();
+        ctx.strokeStyle = lane.color;
+      }
+      ctx.lineWidth = isCurrent ? 3 : 2;
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isDone ? '#09061a' : '#ffffff';
       ctx.font = 'bold 18px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(lane.label, cx, cy);
+      ctx.fillText(isDone ? '✓' : lane.label, cx, cy);
     });
 
     ctx.restore();
