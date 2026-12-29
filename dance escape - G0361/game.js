@@ -378,15 +378,15 @@
   }
 
   function drawDancer() {
-    const cx = 210;
-    const cy = 420 - dancerBounce * 18;
+    const cx = 140;
+    const cy = 535 - dancerBounce * 18;
     ctx.save();
     ctx.translate(cx, cy);
 
     // Glow aura
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.16)';
     ctx.beginPath();
-    ctx.arc(0, 0, 72 + beatPulse * 10, 0, Math.PI * 2);
+    ctx.arc(0, 0, 68 + beatPulse * 10, 0, Math.PI * 2);
     ctx.fill();
 
     // Stylized neon dancer silhouette
@@ -420,6 +420,168 @@
     ctx.moveTo(0, 22);
     ctx.lineTo(22, 72);
     ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStageEnvironment() {
+    const lvl = LEVELS[currentLevelIdx];
+    const progress = Math.max(0, Math.min(1, escapeProgress / lvl.targetEscape));
+    const isLevel2 = lvl.id === 2;
+    const primary = isLevel2 ? '#ff2e93' : '#00f0ff';
+    const secondary = isLevel2 ? '#ffd166' : '#a259ff';
+
+    // Left Stage Zone Backdrop
+    ctx.save();
+    ctx.fillStyle = 'rgba(14, 10, 34, 0.65)';
+    ctx.fillRect(28, 86, 338, 606);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 86, 338, 606);
+
+    // Glowing Pathway connecting Player Area -> Platforms -> Locked Door
+    const pathPoints = isLevel2
+      ? [
+          { x: 140, y: 615 },
+          { x: 265, y: 505 },
+          { x: 135, y: 390 },
+          { x: 270, y: 260 },
+        ]
+      : [
+          { x: 140, y: 615 },
+          { x: 255, y: 465 },
+          { x: 145, y: 345 },
+          { x: 270, y: 260 },
+        ];
+
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.beginPath();
+    pathPoints.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.stroke();
+
+    // Lit pathway progress
+    ctx.strokeStyle = primary;
+    ctx.shadowColor = primary;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    const totalSegs = pathPoints.length - 1;
+    const progSeg = progress * totalSegs;
+    ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+    for (let i = 0; i < totalSegs; i++) {
+      if (progSeg >= i + 1) {
+        ctx.lineTo(pathPoints[i + 1].x, pathPoints[i + 1].y);
+      } else if (progSeg > i) {
+        const t = progSeg - i;
+        const nx = pathPoints[i].x + (pathPoints[i + 1].x - pathPoints[i].x) * t;
+        const ny = pathPoints[i].y + (pathPoints[i + 1].y - pathPoints[i].y) * t;
+        ctx.lineTo(nx, ny);
+        break;
+      }
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Platforms
+    const platforms = isLevel2
+      ? [
+          { x: 55, y: 612, w: 170, h: 18, label: 'PLAYER PAD' },
+          { x: 195, y: 500, w: 140, h: 14 },
+          { x: 65, y: 385, w: 140, h: 14 },
+          { x: 195, y: 258, w: 145, h: 16, label: 'EXIT STAGE' },
+        ]
+      : [
+          { x: 55, y: 612, w: 170, h: 18, label: 'PLAYER PAD' },
+          { x: 185, y: 460, w: 145, h: 14 },
+          { x: 75, y: 340, w: 140, h: 14 },
+          { x: 195, y: 258, w: 145, h: 16, label: 'EXIT STAGE' },
+        ];
+
+    platforms.forEach((plat) => {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+      ctx.fillStyle = secondary;
+      ctx.fillRect(plat.x, plat.y, plat.w, 4);
+      if (plat.label) {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = '700 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(plat.label, plat.x + plat.w / 2, plat.y + plat.h + 14);
+      }
+    });
+
+    // Locked / Unlocked Escape Door
+    const doorX = 236;
+    const doorY = 148;
+    const doorW = 64;
+    const doorH = 110;
+    const unlocked = progress >= 1;
+
+    ctx.fillStyle = unlocked ? 'rgba(46, 213, 115, 0.25)' : 'rgba(255, 71, 87, 0.16)';
+    ctx.strokeStyle = unlocked ? '#2ed573' : '#ff4757';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(doorX, doorY, doorW, doorH, [12, 12, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Door Lock Icon & Status
+    ctx.fillStyle = unlocked ? '#2ed573' : '#ff4757';
+    ctx.font = '800 12px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(unlocked ? '🔓 OPEN' : '🔒 LOCKED', doorX + doorW / 2, doorY - 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 13px Segoe UI, sans-serif';
+    ctx.fillText(`${Math.floor(progress * 100)}%`, doorX + doorW / 2, doorY + doorH / 2 + 4);
+
+    ctx.restore();
+  }
+
+  function drawMovementSequence() {
+    // Upcoming movement sequence strip on the right side
+    ctx.save();
+    const boxX = 925;
+    const boxY = 110;
+    const boxW = 325;
+    const boxH = 120;
+
+    ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#b2b6d8';
+    ctx.font = '800 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('UPCOMING MOVEMENT SEQUENCE', boxX + 16, boxY + 24);
+
+    const upcoming = [...notes]
+      .sort((a, b) => b.y - a.y)
+      .slice(0, 5);
+
+    upcoming.forEach((n, idx) => {
+      const lane = LANES[n.lane];
+      const cx = boxX + 42 + idx * 60;
+      const cy = boxY + 72;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+      ctx.fillStyle = idx === 0 ? lane.color : 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = lane.color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lane.label, cx, cy);
+    });
 
     ctx.restore();
   }
@@ -510,8 +672,10 @@
 
   function render() {
     drawBackground();
+    drawStageEnvironment();
     drawLanes();
     drawDancer();
+    drawMovementSequence();
     drawNotes();
     drawEffects();
   }
