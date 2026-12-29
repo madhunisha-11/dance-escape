@@ -249,7 +249,9 @@
     popups = [];
     laneFlash = [0, 0, 0, 0];
     beatTimer = 0;
-    spawnTimer = 0.4;
+    spawnTimer = 0;
+    // Seed first visible note immediately
+    notes.push({ lane: sequence.steps[0] ?? 0, y: 120 });
     player.x = player.baseX;
     player.y = player.baseY;
     player.targetX = player.baseX;
@@ -668,6 +670,7 @@
     const color = player.pose === 'idle' ? '#00f0ff' : player.actionColor;
 
     ctx.save();
+    ctx.globalAlpha = 1;
     ctx.translate(cx, cy);
     ctx.rotate(player.tilt);
     ctx.scale(1, player.scaleY);
