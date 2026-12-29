@@ -365,6 +365,35 @@
     showOnlyScreen(screenLose);
   }
 
+  function rectsOverlap(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  function clampPlayerToEnvironment() {
+    // Keep player inside playable stage bounds (x: 28..366, y: 86..692)
+    const minX = 68;
+    const maxX = 326;
+    const minY = 140;
+    const maxY = 542; // Grounded on PLAYER PAD
+
+    player.x = Math.max(minX, Math.min(maxX, player.x));
+    player.y = Math.max(minY, Math.min(maxY, player.y));
+
+    // Prevent passing through locked door
+    if (door.state === 'locked') {
+      const playerBox = { x: player.x - 24, y: player.y - 60, w: 48, h: 130 };
+      const doorBox = { x: 236, y: 148, w: 64, h: 110 };
+      if (rectsOverlap(playerBox, doorBox)) {
+        player.x = Math.min(player.x, doorBox.x - 26);
+      }
+    }
+  }
+
   function update(dt) {
     if (state !== 'playing') return;
     const lvl = LEVELS[currentLevelIdx];
@@ -421,6 +450,7 @@
     const lerpRate = Math.min(1, dt * 16);
     player.x += (player.targetX - player.x) * lerpRate;
     player.y += (player.targetY - player.y) * lerpRate;
+    clampPlayerToEnvironment();
     player.glow = Math.max(0, player.glow - dt * 3.2);
     if (sequence.feedbackTimer > 0) {
       sequence.feedbackTimer -= dt;
