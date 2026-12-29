@@ -101,6 +101,7 @@
     glow: 0,
     tilt: 0,
     scaleY: 1,
+    hitCooldown: 0,
   };
   let muted = false;
   let lastTime = 0;
@@ -214,10 +215,12 @@
     blockers =
       lvl.id === 2
         ? [
-            { x: 420, y: 250, w: 120, h: 16, vx: 190 },
-            { x: 720, y: 380, w: 120, h: 16, vx: -220 },
+            { x: 420, y: 250, w: 120, h: 16, vx: 190, minX: 395, maxX: 885, kind: 'highway' },
+            { x: 720, y: 380, w: 120, h: 16, vx: -220, minX: 395, maxX: 885, kind: 'highway' },
+            { x: 60, y: 545, w: 54, h: 18, vx: 135, minX: 40, maxX: 350, kind: 'stage' },
           ]
         : [];
+    player.hitCooldown = 0;
     particles = [];
     popups = [];
     laneFlash = [0, 0, 0, 0];
@@ -506,15 +509,30 @@
       }
     }
 
-    // Move Level 2 blockers
+    // Move Level 2 blockers & check player collision
+    if (player.hitCooldown > 0) player.hitCooldown -= dt;
+    const playerBox = { x: player.x - 20, y: player.y - 50, w: 40, h: 110 };
+
     blockers.forEach((b) => {
       b.x += b.vx * dt;
-      if (b.x < 395) {
-        b.x = 395;
+      if (b.x < b.minX) {
+        b.x = b.minX;
         b.vx = Math.abs(b.vx);
-      } else if (b.x + b.w > 885) {
-        b.x = 885 - b.w;
+      } else if (b.x + b.w > b.maxX) {
+        b.x = b.maxX - b.w;
         b.vx = -Math.abs(b.vx);
+      }
+
+      if (b.kind === 'stage' && player.hitCooldown <= 0 && rectsOverlap(playerBox, b)) {
+        player.hitCooldown = 0.85;
+        combo = 0;
+        escapeProgress = Math.max(0, escapeProgress - 8);
+        player.pose = 'miss';
+        player.poseTimer = 0.3;
+        player.actionColor = '#ff4757';
+        player.glow = 1;
+        addPopup(player.x, player.y - 75, 'BLOCKER HIT! -8%', '#ff4757');
+        playTone(130, 0.2, 'sawtooth', 0.12);
       }
     });
 
@@ -1243,7 +1261,7 @@
       ctx.font = '800 9px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('LASER BLOCKER', b.x + b.w / 2, b.y + b.h / 2);
+      ctx.fillText(b.kind === 'stage' ? '⚠ AVOID' : 'LASER BLOCKER', b.x + b.w / 2, b.y + b.h / 2);
     });
     ctx.restore();
   }
