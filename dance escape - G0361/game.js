@@ -99,6 +99,7 @@
   };
   let muted = false;
   let lastTime = 0;
+  const activeKeys = [false, false, false, false];
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -523,6 +524,58 @@
     ctx.restore();
   }
 
+  function drawControlsGuide() {
+    ctx.save();
+    const boxX = 925;
+    const boxY = 250;
+    const boxW = 325;
+    const boxH = 165;
+
+    ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#b2b6d8';
+    ctx.font = '800 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('MOVEMENT CONTROLS', boxX + 16, boxY + 24);
+
+    const items = [
+      { label: '← / A', name: 'LEFT', color: LANES[0].color },
+      { label: '↓ / S', name: 'DOWN', color: LANES[1].color },
+      { label: '↑ / W', name: 'UP', color: LANES[2].color },
+      { label: '→ / D', name: 'RIGHT', color: LANES[3].color },
+    ];
+
+    items.forEach((item, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = boxX + 18 + col * 150;
+      const y = boxY + 46 + row * 54;
+      const isPressed = activeKeys[idx];
+
+      ctx.fillStyle = isPressed ? item.color : 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = isPressed ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, 136, 40, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isPressed ? '#09061a' : '#ffffff';
+      ctx.font = '800 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
+    });
+
+    ctx.restore();
+  }
+
   function drawStageEnvironment() {
     const lvl = LEVELS[currentLevelIdx];
     const progress = Math.max(0, Math.min(1, escapeProgress / lvl.targetEscape));
@@ -638,6 +691,58 @@
     ctx.restore();
   }
 
+  function drawControlsGuide() {
+    ctx.save();
+    const boxX = 925;
+    const boxY = 250;
+    const boxW = 325;
+    const boxH = 165;
+
+    ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#b2b6d8';
+    ctx.font = '800 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('MOVEMENT CONTROLS', boxX + 16, boxY + 24);
+
+    const items = [
+      { label: '← / A', name: 'LEFT', color: LANES[0].color },
+      { label: '↓ / S', name: 'DOWN', color: LANES[1].color },
+      { label: '↑ / W', name: 'UP', color: LANES[2].color },
+      { label: '→ / D', name: 'RIGHT', color: LANES[3].color },
+    ];
+
+    items.forEach((item, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = boxX + 18 + col * 150;
+      const y = boxY + 46 + row * 54;
+      const isPressed = activeKeys[idx];
+
+      ctx.fillStyle = isPressed ? item.color : 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = isPressed ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, 136, 40, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isPressed ? '#09061a' : '#ffffff';
+      ctx.font = '800 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
+    });
+
+    ctx.restore();
+  }
+
   function drawMovementSequence() {
     // Upcoming movement sequence strip on the right side
     ctx.save();
@@ -680,6 +785,58 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(lane.label, cx, cy);
+    });
+
+    ctx.restore();
+  }
+
+  function drawControlsGuide() {
+    ctx.save();
+    const boxX = 925;
+    const boxY = 250;
+    const boxW = 325;
+    const boxH = 165;
+
+    ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#b2b6d8';
+    ctx.font = '800 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('MOVEMENT CONTROLS', boxX + 16, boxY + 24);
+
+    const items = [
+      { label: '← / A', name: 'LEFT', color: LANES[0].color },
+      { label: '↓ / S', name: 'DOWN', color: LANES[1].color },
+      { label: '↑ / W', name: 'UP', color: LANES[2].color },
+      { label: '→ / D', name: 'RIGHT', color: LANES[3].color },
+    ];
+
+    items.forEach((item, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = boxX + 18 + col * 150;
+      const y = boxY + 46 + row * 54;
+      const isPressed = activeKeys[idx];
+
+      ctx.fillStyle = isPressed ? item.color : 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = isPressed ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, 136, 40, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isPressed ? '#09061a' : '#ffffff';
+      ctx.font = '800 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
     });
 
     ctx.restore();
@@ -775,6 +932,7 @@
     drawLanes();
     drawDancer();
     drawMovementSequence();
+    drawControlsGuide();
     drawNotes();
     drawEffects();
   }
@@ -794,7 +952,16 @@
     const laneIdx = LANES.findIndex((l) => l.key === e.key || l.alt === keyLower);
     if (laneIdx !== -1) {
       e.preventDefault();
+      activeKeys[laneIdx] = true;
       handleLaneInput(laneIdx);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const keyLower = e.key.toLowerCase();
+    const laneIdx = LANES.findIndex((l) => l.key === e.key || l.alt === keyLower);
+    if (laneIdx !== -1) {
+      activeKeys[laneIdx] = false;
     }
   });
 
