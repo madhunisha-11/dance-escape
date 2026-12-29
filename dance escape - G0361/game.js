@@ -148,13 +148,16 @@
     osc.stop(now + duration);
   }
 
+  let beatStep = 0;
   function playBeatSound(isAccent) {
     if (muted || !audioCtx) return;
     const now = audioCtx.currentTime;
+
+    // Kick drum
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(isAccent ? 130 : 95, now);
+    osc.frequency.setValueAtTime(isAccent ? 135 : 98, now);
     osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
     gain.gain.setValueAtTime(isAccent ? 0.18 : 0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
@@ -162,6 +165,21 @@
     gain.connect(audioCtx.destination);
     osc.start(now);
     osc.stop(now + 0.12);
+
+    // Synthwave bassline loop
+    const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+    const bassFreq = bassNotes[beatStep % bassNotes.length];
+    beatStep++;
+    const bassOsc = audioCtx.createOscillator();
+    const bassGain = audioCtx.createGain();
+    bassOsc.type = 'sawtooth';
+    bassOsc.frequency.setValueAtTime(bassFreq, now);
+    bassGain.gain.setValueAtTime(0.045, now);
+    bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    bassOsc.connect(bassGain);
+    bassGain.connect(audioCtx.destination);
+    bassOsc.start(now);
+    bassOsc.stop(now + 0.19);
   }
 
   function showOnlyScreen(screen) {
