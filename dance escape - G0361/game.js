@@ -105,6 +105,8 @@
     index: 0,
     spawnIdx: 0,
     completedCount: 0,
+    feedback: null, // 'good' | 'wrong' | null
+    feedbackTimer: 0,
   };
 
   // Web Audio API Synthesizer
@@ -305,6 +307,8 @@
       // Advance ordered dance sequence
       if (laneIdx === sequence.steps[sequence.index]) {
         sequence.index++;
+        sequence.feedback = 'good';
+        sequence.feedbackTimer = 0.25;
         if (sequence.index >= sequence.steps.length) {
           sequence.completedCount++;
           escapeProgress += 12;
@@ -313,6 +317,12 @@
           playTone(783.99, 0.2, 'triangle', 0.16);
           generateSequence(LEVELS[currentLevelIdx].id);
         }
+      } else {
+        sequence.index = 0;
+        sequence.feedback = 'wrong';
+        sequence.feedbackTimer = 0.35;
+        addPopup(player.x, player.y - 95, 'WRONG STEP!', '#ff9f43');
+        playTone(210, 0.14, 'sawtooth', 0.09);
       }
     } else {
       combo = 0;
@@ -391,6 +401,10 @@
     player.x += (player.targetX - player.x) * lerpRate;
     player.y += (player.targetY - player.y) * lerpRate;
     player.glow = Math.max(0, player.glow - dt * 3.2);
+    if (sequence.feedbackTimer > 0) {
+      sequence.feedbackTimer -= dt;
+      if (sequence.feedbackTimer <= 0) sequence.feedback = null;
+    }
 
     // Spawn notes following the ordered dance sequence
     spawnTimer -= dt;
@@ -574,8 +588,13 @@
     const boxH = 165;
 
     ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle =
+      sequence.feedback === 'good'
+        ? '#2ed573'
+        : sequence.feedback === 'wrong'
+        ? '#ff9f43'
+        : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = sequence.feedback ? 3 : 2;
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxW, boxH, 12);
     ctx.fill();
@@ -741,8 +760,13 @@
     const boxH = 165;
 
     ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle =
+      sequence.feedback === 'good'
+        ? '#2ed573'
+        : sequence.feedback === 'wrong'
+        ? '#ff9f43'
+        : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = sequence.feedback ? 3 : 2;
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxW, boxH, 12);
     ctx.fill();
@@ -794,8 +818,13 @@
     const boxH = 120;
 
     ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle =
+      sequence.feedback === 'good'
+        ? '#2ed573'
+        : sequence.feedback === 'wrong'
+        ? '#ff9f43'
+        : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = sequence.feedback ? 3 : 2;
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxW, boxH, 12);
     ctx.fill();
@@ -853,8 +882,13 @@
     const boxH = 165;
 
     ctx.fillStyle = 'rgba(14, 10, 34, 0.72)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle =
+      sequence.feedback === 'good'
+        ? '#2ed573'
+        : sequence.feedback === 'wrong'
+        ? '#ff9f43'
+        : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = sequence.feedback ? 3 : 2;
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxW, boxH, 12);
     ctx.fill();
