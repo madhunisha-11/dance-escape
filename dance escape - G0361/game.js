@@ -1005,43 +1005,6 @@
     ctx.font = '700 13px Segoe UI, sans-serif';
     ctx.fillText(`${Math.floor(progress * 100)}%`, doorX + doorW / 2, doorY + doorH / 2 + 4);
 
-    // Training tip banner for Level 1
-    if (LEVELS[currentLevelIdx].id === 1) {
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#00f0ff';
-      ctx.font = '800 11px Segoe UI, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
-      ctx.fillStyle = '#e2e6ff';
-      ctx.font = '600 11.5px Segoe UI, sans-serif';
-      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
-    } else {
-      const totalJudged = hits + misses;
-      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
-      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
-      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ff2e93';
-      ctx.font = '800 11px Segoe UI, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
-      ctx.fillStyle = '#e2e6ff';
-      ctx.font = '600 11.5px Segoe UI, sans-serif';
-      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
-    }
-
     ctx.restore();
   }
 
