@@ -391,9 +391,11 @@
     }
   }
 
-  function triggerLose() {
+  function triggerLose(reason = "Time's Up!") {
     state = 'lose';
-    loseStats.textContent = `Level ${LEVELS[currentLevelIdx].id} • Score: ${score.toLocaleString()} • Escape: ${Math.floor(escapeProgress)}%`;
+    const totalJudged = hits + misses;
+    const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 0;
+    loseStats.textContent = `${reason} • Level ${LEVELS[currentLevelIdx].id} • Score: ${score.toLocaleString()} • Escape: ${Math.floor(escapeProgress)}% • Accuracy: ${acc}%`;
     showOnlyScreen(screenLose);
   }
 
@@ -442,7 +444,9 @@
           showOnlyScreen(screenLevelClear);
         } else {
           state = 'win';
-          winStats.textContent = `Final Score: ${score.toLocaleString()} • Max Combo: ${maxCombo}x • Total Hits: ${hits}`;
+          const totalJudged = hits + misses;
+          const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+          winStats.textContent = `All 2 Levels Cleared! • Final Score: ${score.toLocaleString()} • Accuracy: ${acc}% • Max Combo: ${maxCombo}x • Sequences: ${sequence.completedCount}`;
           showOnlyScreen(screenWin);
         }
       }
@@ -454,7 +458,14 @@
       if (timeLeft <= 0) {
         timeLeft = 0;
         updateHUD();
-        triggerLose();
+        triggerLose("Time's Up!");
+        return;
+      }
+      // Defeat if rhythm accuracy collapses in Level 2
+      const totalJudged = hits + misses;
+      if (totalJudged >= 12 && hits / totalJudged < 0.3) {
+        updateHUD();
+        triggerLose('Rhythm Accuracy Too Low!');
         return;
       }
     }
