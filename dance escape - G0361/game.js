@@ -108,6 +108,11 @@
     feedback: null, // 'good' | 'wrong' | null
     feedbackTimer: 0,
   };
+  const door = {
+    state: 'locked', // 'locked' | 'unlocking' | 'open'
+    openAmount: 0,
+    unlockTimer: 0,
+  };
 
   // Web Audio API Synthesizer
   let audioCtx = null;
@@ -210,6 +215,9 @@
     player.scaleY = 1;
     sequence.completedCount = 0;
     generateSequence(lvl.id);
+    door.state = 'locked';
+    door.openAmount = 0;
+    door.unlockTimer = 0;
     state = 'playing';
 
     hud.classList.remove('hidden');
@@ -343,17 +351,11 @@
 
   function checkLevelEnd() {
     const lvl = LEVELS[currentLevelIdx];
-    if (escapeProgress >= lvl.targetEscape) {
-      if (currentLevelIdx < LEVELS.length - 1) {
-        state = 'levelClear';
-        levelClearTitle.textContent = `LEVEL ${lvl.id} COMPLETE!`;
-        levelClearStats.textContent = `Score: ${score.toLocaleString()} • Hits: ${hits} • Max Combo: ${maxCombo}x`;
-        showOnlyScreen(screenLevelClear);
-      } else {
-        state = 'win';
-        winStats.textContent = `Final Score: ${score.toLocaleString()} • Max Combo: ${maxCombo}x • Total Hits: ${hits}`;
-        showOnlyScreen(screenWin);
-      }
+    if (escapeProgress >= lvl.targetEscape && door.state === 'locked') {
+      door.state = 'unlocking';
+      door.unlockTimer = 0.85;
+      playTone(880, 0.25, 'triangle', 0.16);
+      spawnParticles(268, 203, '#2ed573', 24);
     }
   }
 
@@ -366,6 +368,25 @@
   function update(dt) {
     if (state !== 'playing') return;
     const lvl = LEVELS[currentLevelIdx];
+
+    if (door.state === 'unlocking') {
+      door.openAmount = Math.min(1, door.openAmount + dt * 1.6);
+      door.unlockTimer -= dt;
+      if (door.unlockTimer <= 0) {
+        door.state = 'open';
+        if (currentLevelIdx < LEVELS.length - 1) {
+          state = 'levelClear';
+          levelClearTitle.textContent = `LEVEL ${lvl.id} COMPLETE!`;
+          levelClearStats.textContent = `Score: ${score.toLocaleString()} • Hits: ${hits} • Max Combo: ${maxCombo}x`;
+          showOnlyScreen(screenLevelClear);
+        } else {
+          state = 'win';
+          winStats.textContent = `Final Score: ${score.toLocaleString()} • Max Combo: ${maxCombo}x • Total Hits: ${hits}`;
+          showOnlyScreen(screenWin);
+        }
+      }
+      return;
+    }
 
     timeLeft -= dt;
     if (timeLeft <= 0) {
@@ -725,26 +746,39 @@
       }
     });
 
-    // Locked / Unlocked Escape Door
+    // Locked / Unlocking / Opened Escape Door
     const doorX = 236;
     const doorY = 148;
     const doorW = 64;
     const doorH = 110;
-    const unlocked = progress >= 1;
+    const isUnlocking = door.state === 'unlocking';
+    const isOpen = door.state === 'open';
+    const doorColor = isOpen ? '#2ed573' : isUnlocking ? '#ffd166' : '#ff4757';
 
-    ctx.fillStyle = unlocked ? 'rgba(46, 213, 115, 0.25)' : 'rgba(255, 71, 87, 0.16)';
-    ctx.strokeStyle = unlocked ? '#2ed573' : '#ff4757';
+    ctx.fillStyle = isOpen
+      ? 'rgba(46, 213, 115, 0.35)'
+      : isUnlocking
+      ? 'rgba(255, 209, 102, 0.25)'
+      : 'rgba(255, 71, 87, 0.16)';
+    ctx.strokeStyle = doorColor;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(doorX, doorY, doorW, doorH, [12, 12, 0, 0]);
     ctx.fill();
     ctx.stroke();
 
+    // Sliding door panels animation
+    const slide = door.openAmount * (doorW / 2 - 4);
+    ctx.fillStyle = 'rgba(20, 16, 48, 0.9)';
+    ctx.fillRect(doorX + 3, doorY + 4, doorW / 2 - 3 - slide, doorH - 6);
+    ctx.fillRect(doorX + doorW / 2 + slide, doorY + 4, doorW / 2 - 3 - slide, doorH - 6);
+
     // Door Lock Icon & Status
-    ctx.fillStyle = unlocked ? '#2ed573' : '#ff4757';
+    ctx.fillStyle = doorColor;
     ctx.font = '800 12px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(unlocked ? '🔓 OPEN' : '🔒 LOCKED', doorX + doorW / 2, doorY - 10);
+    const statusLabel = isOpen ? '🔓 OPEN' : isUnlocking ? '⚡ UNLOCKING' : '🔒 LOCKED';
+    ctx.fillText(statusLabel, doorX + doorW / 2, doorY - 10);
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 13px Segoe UI, sans-serif';
     ctx.fillText(`${Math.floor(progress * 100)}%`, doorX + doorW / 2, doorY + doorH / 2 + 4);
