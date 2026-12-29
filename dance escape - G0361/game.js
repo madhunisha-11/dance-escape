@@ -50,6 +50,8 @@
       noteSpeed: 260,
       targetEscape: 100,
       doubleChance: 0.0,
+      hitWindow: 68,
+      perfectWindow: 28,
       accent: '#00f0ff',
     },
     {
@@ -59,7 +61,9 @@
       duration: 40,
       noteSpeed: 420,
       targetEscape: 100,
-      doubleChance: 0.22,
+      doubleChance: 0.25,
+      hitWindow: 52,
+      perfectWindow: 22,
       accent: '#ff2e93',
     },
   ];
@@ -75,6 +79,7 @@
   let escapeProgress = 0;
   let timeLeft = 0;
   let notes = [];
+  let blockers = [];
   let particles = [];
   let popups = [];
   let laneFlash = [0, 0, 0, 0];
@@ -206,6 +211,13 @@
     escapeProgress = 0;
     timeLeft = lvl.duration;
     notes = [];
+    blockers =
+      lvl.id === 2
+        ? [
+            { x: 420, y: 250, w: 120, h: 16, vx: 190 },
+            { x: 720, y: 380, w: 120, h: 16, vx: -220 },
+          ]
+        : [];
     particles = [];
     popups = [];
     laneFlash = [0, 0, 0, 0];
@@ -292,14 +304,15 @@
     }
 
     const lane = LANES[laneIdx];
-    if (bestIdx !== -1 && bestDist <= 68) {
+    const lvl = LEVELS[currentLevelIdx];
+    if (bestIdx !== -1 && bestDist <= lvl.hitWindow) {
       notes.splice(bestIdx, 1);
       hits++;
       combo++;
       if (combo > maxCombo) maxCombo = combo;
 
       const mult = Math.min(4, 1 + Math.floor(combo / 6));
-      if (bestDist <= 28) {
+      if (bestDist <= lvl.perfectWindow) {
         score += 100 * mult;
         escapeProgress += 6.5;
         addPopup(lane.x, TARGET_Y - 35, 'PERFECT!', '#00f0ff');
@@ -492,6 +505,18 @@
         addPopup(LANES[missedLane].x, TARGET_Y - 25, 'MISS', '#ff4757');
       }
     }
+
+    // Move Level 2 blockers
+    blockers.forEach((b) => {
+      b.x += b.vx * dt;
+      if (b.x < 395) {
+        b.x = 395;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x + b.w > 885) {
+        b.x = 885 - b.w;
+        b.vx = -Math.abs(b.vx);
+      }
+    });
 
     // Decay lane flashes
     for (let i = 0; i < 4; i++) {
@@ -1203,6 +1228,26 @@
     });
   }
 
+  function drawBlockers() {
+    if (!blockers.length) return;
+    ctx.save();
+    blockers.forEach((b) => {
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.85)';
+      ctx.shadowColor = '#ff2e93';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 9px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LASER BLOCKER', b.x + b.w / 2, b.y + b.h / 2);
+    });
+    ctx.restore();
+  }
+
   function render() {
     drawBackground();
     drawStageEnvironment();
@@ -1211,6 +1256,7 @@
     drawMovementSequence();
     drawControlsGuide();
     drawNotes();
+    drawBlockers();
     drawEffects();
   }
 
