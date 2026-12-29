@@ -83,6 +83,20 @@
   let spawnTimer = 0;
   let dancerBounce = 0;
   let dancerPose = 0;
+  const player = {
+    baseX: 140,
+    baseY: 540,
+    x: 140,
+    y: 540,
+    targetX: 140,
+    targetY: 540,
+    pose: 'idle', // 'idle' | 'left' | 'down' | 'up' | 'right' | 'miss'
+    poseTimer: 0,
+    actionColor: '#00f0ff',
+    glow: 0,
+    tilt: 0,
+    scaleY: 1,
+  };
   let muted = false;
   let lastTime = 0;
 
@@ -155,6 +169,16 @@
     laneFlash = [0, 0, 0, 0];
     beatTimer = 0;
     spawnTimer = 0.4;
+    player.x = player.baseX;
+    player.y = player.baseY;
+    player.targetX = player.baseX;
+    player.targetY = player.baseY;
+    player.pose = 'idle';
+    player.poseTimer = 0;
+    player.actionColor = lvl.accent;
+    player.glow = 0;
+    player.tilt = 0;
+    player.scaleY = 1;
     state = 'playing';
 
     hud.classList.remove('hidden');
@@ -199,6 +223,14 @@
     dancerPose = (laneIdx % 4) + 1;
     dancerBounce = 1;
 
+    const poseNames = ['left', 'down', 'up', 'right'];
+    const poseOffsets = [
+      { dx: -24, dy: -4, tilt: -0.18, scaleY: 1.0 },
+      { dx: 0, dy: 14, tilt: 0, scaleY: 0.88 },
+      { dx: 0, dy: -22, tilt: 0, scaleY: 1.1 },
+      { dx: 24, dy: -4, tilt: 0.18, scaleY: 1.0 },
+    ];
+
     // Find closest note in this lane near TARGET_Y
     let bestIdx = -1;
     let bestDist = Infinity;
@@ -232,12 +264,25 @@
         playTone(440, 0.12, 'sine', 0.1);
       }
       spawnParticles(lane.x, TARGET_Y, lane.color, 16);
+      player.pose = poseNames[laneIdx];
+      player.poseTimer = 0.28;
+      player.targetX = player.baseX + poseOffsets[laneIdx].dx;
+      player.targetY = player.baseY + poseOffsets[laneIdx].dy;
+      player.tilt = poseOffsets[laneIdx].tilt;
+      player.scaleY = poseOffsets[laneIdx].scaleY;
+      player.actionColor = lane.color;
+      player.glow = 1;
     } else {
       combo = 0;
       misses++;
       escapeProgress = Math.max(0, escapeProgress - 2.5);
       addPopup(lane.x, TARGET_Y - 35, 'MISS', '#ff4757');
       playTone(150, 0.15, 'sawtooth', 0.08);
+      player.pose = 'miss';
+      player.poseTimer = 0.25;
+      player.actionColor = '#ff4757';
+      player.tilt = -0.12;
+      player.glow = 0.5;
     }
 
     checkLevelEnd();
@@ -288,6 +333,22 @@
     }
     beatPulse = Math.max(0, beatPulse - dt * 3.5);
     dancerBounce = Math.max(0, dancerBounce - dt * 4);
+
+    // Smooth player character animation & positioning
+    if (player.poseTimer > 0) {
+      player.poseTimer -= dt;
+      if (player.poseTimer <= 0) {
+        player.pose = 'idle';
+        player.targetX = player.baseX;
+        player.targetY = player.baseY;
+        player.tilt = 0;
+        player.scaleY = 1;
+      }
+    }
+    const lerpRate = Math.min(1, dt * 16);
+    player.x += (player.targetX - player.x) * lerpRate;
+    player.y += (player.targetY - player.y) * lerpRate;
+    player.glow = Math.max(0, player.glow - dt * 3.2);
 
     // Spawn notes on beat subdivisions
     spawnTimer -= dt;
@@ -378,25 +439,35 @@
   }
 
   function drawDancer() {
-    const cx = 140;
-    const cy = 535 - dancerBounce * 18;
+    const idleBob = Math.sin(performance.now() * 0.008) * 4;
+    const cx = player.x;
+    const cy = player.y - dancerBounce * 10 + (player.pose === 'idle' ? idleBob : 0);
+    const color = player.pose === 'idle' ? '#00f0ff' : player.actionColor;
+
     ctx.save();
     ctx.translate(cx, cy);
+    ctx.rotate(player.tilt);
+    ctx.scale(1, player.scaleY);
 
-    // Glow aura
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.16)';
+    // Action feedback aura
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.14 + player.glow * 0.28 + beatPulse * 0.08;
     ctx.beginPath();
-    ctx.arc(0, 0, 68 + beatPulse * 10, 0, Math.PI * 2);
+    ctx.arc(0, 0, 62 + player.glow * 18 + beatPulse * 8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
 
-    // Stylized neon dancer silhouette
-    ctx.strokeStyle = '#00f0ff';
+    // Stylized 2D neon dancer
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12 + player.glow * 12;
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    // Head
+    // Head & Visor
     ctx.beginPath();
-    ctx.arc(0, -55, 18, 0, Math.PI * 2);
+    ctx.arc(0, -54, 17, 0, Math.PI * 2);
     ctx.stroke();
 
     // Torso
@@ -405,20 +476,48 @@
     ctx.lineTo(0, 22);
     ctx.stroke();
 
-    // Arms based on pose
-    const armOffset = dancerPose % 2 === 0 ? -24 : 24;
+    // Pose-specific arms & legs
+    let lArm = [-34, -8];
+    let rArm = [34, -8];
+    let lLeg = [-20, 70];
+    let rLeg = [20, 70];
+
+    if (player.pose === 'left') {
+      lArm = [-46, -28];
+      rArm = [22, -4];
+      lLeg = [-30, 68];
+      rLeg = [12, 70];
+    } else if (player.pose === 'right') {
+      lArm = [-22, -4];
+      rArm = [46, -28];
+      lLeg = [-12, 70];
+      rLeg = [30, 68];
+    } else if (player.pose === 'up') {
+      lArm = [-30, -52];
+      rArm = [30, -52];
+      lLeg = [-14, 72];
+      rLeg = [14, 72];
+    } else if (player.pose === 'down') {
+      lArm = [-38, 8];
+      rArm = [38, 8];
+      lLeg = [-28, 62];
+      rLeg = [28, 62];
+    } else if (player.pose === 'miss') {
+      lArm = [-24, 12];
+      rArm = [24, 12];
+    }
+
     ctx.beginPath();
-    ctx.moveTo(-36, -15 + armOffset * 0.4);
+    ctx.moveTo(lArm[0], lArm[1]);
     ctx.lineTo(0, -20);
-    ctx.lineTo(36, -15 - armOffset * 0.4);
+    ctx.lineTo(rArm[0], rArm[1]);
     ctx.stroke();
 
-    // Legs
     ctx.beginPath();
     ctx.moveTo(0, 22);
-    ctx.lineTo(-22, 72);
+    ctx.lineTo(lLeg[0], lLeg[1]);
     ctx.moveTo(0, 22);
-    ctx.lineTo(22, 72);
+    ctx.lineTo(rLeg[0], rLeg[1]);
     ctx.stroke();
 
     ctx.restore();
