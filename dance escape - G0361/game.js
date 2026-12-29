@@ -381,8 +381,13 @@
     if (escapeProgress >= lvl.targetEscape && door.state === 'locked') {
       door.state = 'unlocking';
       door.unlockTimer = 0.85;
+      const timeBonus = Number.isFinite(timeLeft) ? Math.ceil(timeLeft) * 10 : 0;
+      const doorBonus = 500 + timeBonus;
+      score += doorBonus;
+      addPopup(268, 130, `DOOR OPENED! +${doorBonus}`, '#2ed573');
       playTone(880, 0.25, 'triangle', 0.16);
       spawnParticles(268, 203, '#2ed573', 24);
+      updateHUD();
     }
   }
 
