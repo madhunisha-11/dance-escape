@@ -414,7 +414,7 @@
         if (currentLevelIdx < LEVELS.length - 1) {
           state = 'levelClear';
           levelClearTitle.textContent = `LEVEL ${lvl.id} COMPLETE!`;
-          levelClearStats.textContent = `Score: ${score.toLocaleString()} • Hits: ${hits} • Max Combo: ${maxCombo}x`;
+          levelClearStats.textContent = `Status: Door Unlocked (100%) • Sequences: ${sequence.completedCount} • Score: ${score.toLocaleString()} • Max Combo: ${maxCombo}x`;
           showOnlyScreen(screenLevelClear);
         } else {
           state = 'win';
