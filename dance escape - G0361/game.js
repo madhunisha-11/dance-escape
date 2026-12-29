@@ -332,6 +332,17 @@
 
     const lane = LANES[laneIdx];
     const lvl = LEVELS[currentLevelIdx];
+
+    // Always perform visible directional dance movement on key press
+    player.pose = poseNames[laneIdx];
+    player.poseTimer = 0.28;
+    player.targetX = player.baseX + poseOffsets[laneIdx].dx;
+    player.targetY = player.baseY + poseOffsets[laneIdx].dy;
+    player.tilt = poseOffsets[laneIdx].tilt;
+    player.scaleY = poseOffsets[laneIdx].scaleY;
+    player.actionColor = lane.color;
+    player.glow = 1;
+
     if (bestIdx !== -1 && bestDist <= lvl.hitWindow) {
       const hitNote = notes[bestIdx];
       const deltaY = hitNote.y - TARGET_Y;
@@ -354,14 +365,6 @@
         playTone(440, 0.12, 'sine', 0.1);
       }
       spawnParticles(lane.x, TARGET_Y, lane.color, 16);
-      player.pose = poseNames[laneIdx];
-      player.poseTimer = 0.28;
-      player.targetX = player.baseX + poseOffsets[laneIdx].dx;
-      player.targetY = player.baseY + poseOffsets[laneIdx].dy;
-      player.tilt = poseOffsets[laneIdx].tilt;
-      player.scaleY = poseOffsets[laneIdx].scaleY;
-      player.actionColor = lane.color;
-      player.glow = 1;
 
       // Advance ordered dance sequence
       if (laneIdx === sequence.steps[sequence.index]) {
@@ -392,8 +395,7 @@
       player.pose = 'miss';
       player.poseTimer = 0.25;
       player.actionColor = '#ff4757';
-      player.tilt = -0.12;
-      player.glow = 0.5;
+      player.glow = 0.6;
     }
 
     checkLevelEnd();
