@@ -536,6 +536,12 @@
   });
 
   btnStart.addEventListener('click', () => startLevel(0, true));
+  document.querySelectorAll('.level-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = Number(card.dataset.level) || 0;
+      startLevel(idx, true);
+    });
+  });
   btnNextLevel.addEventListener('click', () => startLevel(1, false));
   btnWinRestart.addEventListener('click', () => startLevel(0, true));
   btnRetryLevel.addEventListener('click', () => startLevel(currentLevelIdx, false));

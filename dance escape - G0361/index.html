@@ -46,21 +46,62 @@
       </div>
     </div>
 
-    <!-- Start / Title Overlay -->
-    <div id="screen-start" class="overlay">
-      <div class="card">
-        <div class="badge">G0361 • RHYTHM ESCAPE</div>
-        <h1 class="title">DANCE ESCAPE</h1>
-        <p class="subtitle">Hit the beat to charge your groove and escape the club before time runs out!</p>
-        <div class="controls-box">
-          <div class="key-row">
-            <span class="key">←</span><span class="key">↓</span><span class="key">↑</span><span class="key">→</span>
-            <span class="or">or</span>
-            <span class="key">A</span><span class="key">S</span><span class="key">W</span><span class="key">D</span>
-          </div>
-          <p class="controls-hint">Press the matching key when notes enter the glowing target zone.</p>
+    <!-- Start / Main Menu Overlay -->
+    <div id="screen-start" class="overlay menu-overlay">
+      <div class="menu-card">
+        <div class="menu-header">
+          <div class="badge">G0361 • RHYTHM ESCAPE</div>
+          <h1 class="title">DANCE ESCAPE</h1>
+          <p class="subtitle">Hit the beat to charge your groove and escape the club before time runs out!</p>
         </div>
-        <button id="btn-start" class="primary-btn">START GAME</button>
+
+        <div class="menu-grid">
+          <!-- Instructions Panel -->
+          <div class="menu-panel">
+            <h3 class="panel-title">HOW TO PLAY</h3>
+            <div class="controls-box">
+              <div class="key-row">
+                <span class="key">←</span><span class="key">↓</span><span class="key">↑</span><span class="key">→</span>
+                <span class="or">or</span>
+                <span class="key">A</span><span class="key">S</span><span class="key">W</span><span class="key">D</span>
+              </div>
+              <p class="controls-hint">Press the matching key when notes enter the glowing target zone.</p>
+            </div>
+            <ul class="tips-list">
+              <li><span class="dot cyan"></span><strong>PERFECT / GOOD</strong> hits build combo &amp; escape meter.</li>
+              <li><span class="dot pink"></span><strong>MISS</strong> resets combo and drains escape progress.</li>
+              <li><span class="dot gold"></span>Reach <strong>100% Escape</strong> before the timer hits zero!</li>
+            </ul>
+          </div>
+
+          <!-- Level Information Panel -->
+          <div class="menu-panel">
+            <h3 class="panel-title">STAGES (2 LEVELS)</h3>
+            <div class="level-cards">
+              <button class="level-card" data-level="0">
+                <div class="level-card-top">
+                  <span class="level-tag">LEVEL 1</span>
+                  <span class="diff-badge easy">WARMUP</span>
+                </div>
+                <div class="level-name">Neon Warmup</div>
+                <div class="level-meta">100 BPM • 35s • Single Notes</div>
+              </button>
+
+              <button class="level-card" data-level="1">
+                <div class="level-card-top">
+                  <span class="level-tag">LEVEL 2</span>
+                  <span class="diff-badge hard">FEVER</span>
+                </div>
+                <div class="level-name">Midnight Fever</div>
+                <div class="level-meta">128 BPM • 40s • Double Notes</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-start" class="primary-btn">START GAME (LEVEL 1)</button>
+        </div>
       </div>
     </div>
 
