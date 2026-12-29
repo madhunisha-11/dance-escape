@@ -309,6 +309,8 @@
     const lane = LANES[laneIdx];
     const lvl = LEVELS[currentLevelIdx];
     if (bestIdx !== -1 && bestDist <= lvl.hitWindow) {
+      const hitNote = notes[bestIdx];
+      const deltaY = hitNote.y - TARGET_Y;
       notes.splice(bestIdx, 1);
       hits++;
       combo++;
@@ -323,7 +325,8 @@
       } else {
         score += 60 * mult;
         escapeProgress += 4.5;
-        addPopup(lane.x, TARGET_Y - 35, 'GOOD!', '#ffd166');
+        const timingLabel = deltaY < 0 ? 'GOOD (EARLY)' : 'GOOD (LATE)';
+        addPopup(lane.x, TARGET_Y - 35, timingLabel, '#ffd166');
         playTone(440, 0.12, 'sine', 0.1);
       }
       spawnParticles(lane.x, TARGET_Y, lane.color, 16);
@@ -698,6 +701,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
@@ -774,6 +795,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
@@ -921,6 +960,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
@@ -997,6 +1054,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
@@ -1081,6 +1156,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
@@ -1157,6 +1250,24 @@
       ctx.fillStyle = '#e2e6ff';
       ctx.font = '600 11.5px Segoe UI, sans-serif';
       ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    } else {
+      const totalJudged = hits + misses;
+      const acc = totalJudged > 0 ? Math.round((hits / totalJudged) * 100) : 100;
+      ctx.fillStyle = 'rgba(255, 46, 147, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 46, 147, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff2e93';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TIMING CHALLENGE • TIGHT WINDOW', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText(`Rhythm Accuracy: ${acc}% • Dodge stage blockers!`, boxX + 14, boxY + 220);
     }
 
     ctx.restore();
