@@ -3,6 +3,8 @@
   const ctx = canvas.getContext('2d');
   const W = 1280;
   const H = 720;
+  canvas.width = W;
+  canvas.height = H;
 
   // HUD & Screen Elements
   const hud = document.getElementById('hud');
@@ -610,24 +612,41 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Beat-synced spotlights
+    // Beat-synced spotlights across full canvas
     ctx.save();
-    ctx.globalAlpha = 0.08 + beatPulse * 0.08;
+    ctx.globalAlpha = 0.1 + beatPulse * 0.08;
     ctx.fillStyle = lvl.accent;
     ctx.beginPath();
     ctx.moveTo(220, 0);
-    ctx.lineTo(60, H);
-    ctx.lineTo(380, H);
+    ctx.lineTo(40, H);
+    ctx.lineTo(420, H);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#ff2e93';
     ctx.beginPath();
     ctx.moveTo(1060, 0);
-    ctx.lineTo(900, H);
-    ctx.lineTo(1220, H);
+    ctx.lineTo(860, H);
+    ctx.lineTo(1240, H);
     ctx.closePath();
     ctx.fill();
+
+    // Full-width neon disco floor grid
+    ctx.globalAlpha = 0.18 + beatPulse * 0.08;
+    ctx.strokeStyle = lvl.accent;
+    ctx.lineWidth = 1.5;
+    for (let y = 590; y <= H; y += 26) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    for (let x = 0; x <= W; x += 80) {
+      ctx.beginPath();
+      ctx.moveTo(x, 590);
+      ctx.lineTo(x + (x - W / 2) * 0.25, H);
+      ctx.stroke();
+    }
     ctx.restore();
 
     // Equalizer bars on sides
@@ -1432,7 +1451,8 @@
     lastTime = timestamp;
     update(dt);
     render();
-    requestAnimationFrame(loop);
+    lastTime = performance.now();
+  requestAnimationFrame(loop);
   }
 
   // Input Listeners
@@ -1478,5 +1498,6 @@
     btnMute.textContent = muted ? '🔇' : '🔊';
   });
 
+  lastTime = performance.now();
   requestAnimationFrame(loop);
 })();
