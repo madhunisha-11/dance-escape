@@ -45,9 +45,9 @@
     {
       id: 1,
       name: 'Neon Warmup',
-      bpm: 100,
-      duration: 35,
-      noteSpeed: 310,
+      bpm: 92,
+      duration: Infinity, // Training mode: no time pressure
+      noteSpeed: 260,
       targetEscape: 100,
       doubleChance: 0.0,
       accent: '#00f0ff',
@@ -165,20 +165,28 @@
   }
 
   function generateSequence(levelId) {
-    const patternsL1 = [
-      [0, 1, 2, 3],
-      [0, 3, 1, 2],
-      [1, 2, 1, 2],
-      [3, 2, 1, 0],
-    ];
+    if (levelId === 1) {
+      // Gradually introduce patterns in Level 1 training
+      const trainingStages = [
+        [0, 3],       // Step 1: simple 2-move left/right
+        [0, 1, 2],    // Step 2: 3-move intro
+        [0, 1, 2, 3], // Step 3: full 4-move sequence
+        [3, 2, 1, 0], // Step 4: reverse 4-move sequence
+      ];
+      const idx = Math.min(sequence.completedCount, trainingStages.length - 1);
+      sequence.steps = [...trainingStages[idx]];
+      sequence.index = 0;
+      sequence.spawnIdx = 0;
+      return;
+    }
+
     const patternsL2 = [
       [0, 1, 2, 3, 2],
       [3, 1, 0, 2, 3],
       [0, 3, 2, 1, 0],
       [1, 3, 0, 2, 1],
     ];
-    const pool = levelId === 2 ? patternsL2 : patternsL1;
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const chosen = patternsL2[Math.floor(Math.random() * patternsL2.length)];
     sequence.steps = [...chosen];
     sequence.index = 0;
     sequence.spawnIdx = 0;
@@ -230,7 +238,7 @@
     hudLevel.textContent = `${lvl.id} / ${LEVELS.length}`;
     hudScore.textContent = score.toLocaleString();
     hudCombo.textContent = `${combo}x`;
-    hudTimer.textContent = `${Math.ceil(timeLeft)}s`;
+    hudTimer.textContent = Number.isFinite(timeLeft) ? `${Math.ceil(timeLeft)}s` : '∞';
     const pct = Math.max(0, Math.min(100, (escapeProgress / lvl.targetEscape) * 100));
     hudEscapeFill.style.width = `${pct}%`;
   }
@@ -417,12 +425,14 @@
       return;
     }
 
-    timeLeft -= dt;
-    if (timeLeft <= 0) {
-      timeLeft = 0;
-      updateHUD();
-      triggerLose();
-      return;
+    if (Number.isFinite(timeLeft)) {
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        updateHUD();
+        triggerLose();
+        return;
+      }
     }
 
     // Beat pulse
@@ -628,6 +638,25 @@
     ctx.lineTo(rLeg[0], rLeg[1]);
     ctx.stroke();
 
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
+
     ctx.restore();
   }
 
@@ -684,6 +713,25 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
     });
+
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
 
     ctx.restore();
   }
@@ -813,6 +861,25 @@
     ctx.font = '700 13px Segoe UI, sans-serif';
     ctx.fillText(`${Math.floor(progress * 100)}%`, doorX + doorW / 2, doorY + doorH / 2 + 4);
 
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
+
     ctx.restore();
   }
 
@@ -869,6 +936,25 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
     });
+
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
 
     ctx.restore();
   }
@@ -935,6 +1021,25 @@
       ctx.fillText(isDone ? '✓' : lane.label, cx, cy);
     });
 
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
+
     ctx.restore();
   }
 
@@ -991,6 +1096,25 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(`${item.label}  ${item.name}`, x + 68, y + 20);
     });
+
+    // Training tip banner for Level 1
+    if (LEVELS[currentLevelIdx].id === 1) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY + 180, boxW, 56, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('TRAINING MODE • NO TIME LIMIT', boxX + 14, boxY + 200);
+      ctx.fillStyle = '#e2e6ff';
+      ctx.font = '600 11.5px Segoe UI, sans-serif';
+      ctx.fillText('Match the glowing arrow to unlock the door!', boxX + 14, boxY + 220);
+    }
 
     ctx.restore();
   }
