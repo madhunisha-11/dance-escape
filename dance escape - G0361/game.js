@@ -1,0 +1,551 @@
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1280;
+  const H = 720;
+
+  // HUD & Screen Elements
+  const hud = document.getElementById('hud');
+  const hudLevel = document.getElementById('hud-level');
+  const hudScore = document.getElementById('hud-score');
+  const hudCombo = document.getElementById('hud-combo');
+  const hudTimer = document.getElementById('hud-timer');
+  const hudEscapeFill = document.getElementById('hud-escape-fill');
+
+  const screenStart = document.getElementById('screen-start');
+  const screenLevelClear = document.getElementById('screen-level-clear');
+  const screenWin = document.getElementById('screen-win');
+  const screenLose = document.getElementById('screen-lose');
+
+  const levelClearTitle = document.getElementById('level-clear-title');
+  const levelClearStats = document.getElementById('level-clear-stats');
+  const winStats = document.getElementById('win-stats');
+  const loseStats = document.getElementById('lose-stats');
+
+  const btnStart = document.getElementById('btn-start');
+  const btnNextLevel = document.getElementById('btn-next-level');
+  const btnWinRestart = document.getElementById('btn-win-restart');
+  const btnRetryLevel = document.getElementById('btn-retry-level');
+  const btnLoseRestart = document.getElementById('btn-lose-restart');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnMute = document.getElementById('btn-mute');
+
+  // 4 Rhythm Lanes
+  const LANES = [
+    { key: 'ArrowLeft', alt: 'a', label: '←', color: '#ff2e93', x: 460 },
+    { key: 'ArrowDown', alt: 's', label: '↓', color: '#00f0ff', x: 580 },
+    { key: 'ArrowUp',   alt: 'w', label: '↑', color: '#ffd166', x: 700 },
+    { key: 'ArrowRight',alt: 'd', label: '→', color: '#a259ff', x: 820 },
+  ];
+  const TARGET_Y = 590;
+  const SPAWN_Y = -40;
+
+  // Exactly 2 Playable Levels
+  const LEVELS = [
+    {
+      id: 1,
+      name: 'Neon Warmup',
+      bpm: 100,
+      duration: 35,
+      noteSpeed: 310,
+      targetEscape: 100,
+      doubleChance: 0.0,
+      accent: '#00f0ff',
+    },
+    {
+      id: 2,
+      name: 'Midnight Fever',
+      bpm: 128,
+      duration: 40,
+      noteSpeed: 420,
+      targetEscape: 100,
+      doubleChance: 0.22,
+      accent: '#ff2e93',
+    },
+  ];
+
+  // Game State
+  let state = 'start'; // 'start' | 'playing' | 'levelClear' | 'win' | 'lose'
+  let currentLevelIdx = 0;
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let hits = 0;
+  let misses = 0;
+  let escapeProgress = 0;
+  let timeLeft = 0;
+  let notes = [];
+  let particles = [];
+  let popups = [];
+  let laneFlash = [0, 0, 0, 0];
+  let beatPulse = 0;
+  let beatTimer = 0;
+  let spawnTimer = 0;
+  let dancerBounce = 0;
+  let dancerPose = 0;
+  let muted = false;
+  let lastTime = 0;
+
+  // Web Audio API Synthesizer
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', gainVal = 0.12) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playBeatSound(isAccent) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isAccent ? 130 : 95, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+    gain.gain.setValueAtTime(isAccent ? 0.18 : 0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  function showOnlyScreen(screen) {
+    [screenStart, screenLevelClear, screenWin, screenLose].forEach((el) => {
+      el.classList.add('hidden');
+    });
+    if (screen) screen.classList.remove('hidden');
+  }
+
+  function startLevel(idx, resetScore = false) {
+    ensureAudio();
+    currentLevelIdx = idx;
+    const lvl = LEVELS[currentLevelIdx];
+    if (resetScore) {
+      score = 0;
+      maxCombo = 0;
+    }
+    combo = 0;
+    hits = 0;
+    misses = 0;
+    escapeProgress = 0;
+    timeLeft = lvl.duration;
+    notes = [];
+    particles = [];
+    popups = [];
+    laneFlash = [0, 0, 0, 0];
+    beatTimer = 0;
+    spawnTimer = 0.4;
+    state = 'playing';
+
+    hud.classList.remove('hidden');
+    showOnlyScreen(null);
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const lvl = LEVELS[currentLevelIdx];
+    hudLevel.textContent = `${lvl.id} / ${LEVELS.length}`;
+    hudScore.textContent = score.toLocaleString();
+    hudCombo.textContent = `${combo}x`;
+    hudTimer.textContent = `${Math.ceil(timeLeft)}s`;
+    const pct = Math.max(0, Math.min(100, (escapeProgress / lvl.targetEscape) * 100));
+    hudEscapeFill.style.width = `${pct}%`;
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 90 + Math.random() * 190;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        size: 3 + Math.random() * 4,
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color) {
+    popups.push({ x, y, text, color, life: 0.65 });
+  }
+
+  function handleLaneInput(laneIdx) {
+    if (state !== 'playing') return;
+    laneFlash[laneIdx] = 1;
+    dancerPose = (laneIdx % 4) + 1;
+    dancerBounce = 1;
+
+    // Find closest note in this lane near TARGET_Y
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i];
+      if (n.lane !== laneIdx) continue;
+      const dist = Math.abs(n.y - TARGET_Y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+
+    const lane = LANES[laneIdx];
+    if (bestIdx !== -1 && bestDist <= 68) {
+      notes.splice(bestIdx, 1);
+      hits++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+
+      const mult = Math.min(4, 1 + Math.floor(combo / 6));
+      if (bestDist <= 28) {
+        score += 100 * mult;
+        escapeProgress += 6.5;
+        addPopup(lane.x, TARGET_Y - 35, 'PERFECT!', '#00f0ff');
+        playTone(587.33, 0.14, 'sine', 0.14);
+      } else {
+        score += 60 * mult;
+        escapeProgress += 4.5;
+        addPopup(lane.x, TARGET_Y - 35, 'GOOD!', '#ffd166');
+        playTone(440, 0.12, 'sine', 0.1);
+      }
+      spawnParticles(lane.x, TARGET_Y, lane.color, 16);
+    } else {
+      combo = 0;
+      misses++;
+      escapeProgress = Math.max(0, escapeProgress - 2.5);
+      addPopup(lane.x, TARGET_Y - 35, 'MISS', '#ff4757');
+      playTone(150, 0.15, 'sawtooth', 0.08);
+    }
+
+    checkLevelEnd();
+    updateHUD();
+  }
+
+  function checkLevelEnd() {
+    const lvl = LEVELS[currentLevelIdx];
+    if (escapeProgress >= lvl.targetEscape) {
+      if (currentLevelIdx < LEVELS.length - 1) {
+        state = 'levelClear';
+        levelClearTitle.textContent = `LEVEL ${lvl.id} COMPLETE!`;
+        levelClearStats.textContent = `Score: ${score.toLocaleString()} • Hits: ${hits} • Max Combo: ${maxCombo}x`;
+        showOnlyScreen(screenLevelClear);
+      } else {
+        state = 'win';
+        winStats.textContent = `Final Score: ${score.toLocaleString()} • Max Combo: ${maxCombo}x • Total Hits: ${hits}`;
+        showOnlyScreen(screenWin);
+      }
+    }
+  }
+
+  function triggerLose() {
+    state = 'lose';
+    loseStats.textContent = `Level ${LEVELS[currentLevelIdx].id} • Score: ${score.toLocaleString()} • Escape: ${Math.floor(escapeProgress)}%`;
+    showOnlyScreen(screenLose);
+  }
+
+  function update(dt) {
+    if (state !== 'playing') return;
+    const lvl = LEVELS[currentLevelIdx];
+
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      updateHUD();
+      triggerLose();
+      return;
+    }
+
+    // Beat pulse
+    const beatInterval = 60 / lvl.bpm;
+    beatTimer += dt;
+    if (beatTimer >= beatInterval) {
+      beatTimer -= beatInterval;
+      beatPulse = 1;
+      playBeatSound(Math.random() < 0.25);
+    }
+    beatPulse = Math.max(0, beatPulse - dt * 3.5);
+    dancerBounce = Math.max(0, dancerBounce - dt * 4);
+
+    // Spawn notes on beat subdivisions
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnTimer = beatInterval * (lvl.id === 1 ? 1 : 0.75);
+      const laneA = Math.floor(Math.random() * 4);
+      notes.push({ lane: laneA, y: SPAWN_Y });
+      if (Math.random() < lvl.doubleChance) {
+        const laneB = (laneA + 1 + Math.floor(Math.random() * 3)) % 4;
+        notes.push({ lane: laneB, y: SPAWN_Y });
+      }
+    }
+
+    // Move notes
+    for (let i = notes.length - 1; i >= 0; i--) {
+      notes[i].y += lvl.noteSpeed * dt;
+      if (notes[i].y > TARGET_Y + 75) {
+        const missedLane = notes[i].lane;
+        notes.splice(i, 1);
+        combo = 0;
+        misses++;
+        escapeProgress = Math.max(0, escapeProgress - 2);
+        addPopup(LANES[missedLane].x, TARGET_Y - 25, 'MISS', '#ff4757');
+      }
+    }
+
+    // Decay lane flashes
+    for (let i = 0; i < 4; i++) {
+      laneFlash[i] = Math.max(0, laneFlash[i] - dt * 5);
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].y -= 35 * dt;
+      popups[i].life -= dt;
+      if (popups[i].life <= 0) popups.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function drawBackground() {
+    const lvl = LEVELS[currentLevelIdx];
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#09051a');
+    grad.addColorStop(0.6, '#150b33');
+    grad.addColorStop(1, '#240b36');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Beat-synced spotlights
+    ctx.save();
+    ctx.globalAlpha = 0.08 + beatPulse * 0.08;
+    ctx.fillStyle = lvl.accent;
+    ctx.beginPath();
+    ctx.moveTo(220, 0);
+    ctx.lineTo(60, H);
+    ctx.lineTo(380, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ff2e93';
+    ctx.beginPath();
+    ctx.moveTo(1060, 0);
+    ctx.lineTo(900, H);
+    ctx.lineTo(1220, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Equalizer bars on sides
+    const barCount = 8;
+    for (let i = 0; i < barCount; i++) {
+      const h = 35 + Math.sin(performance.now() * 0.006 + i) * 25 + beatPulse * 45;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 240, 255, 0.25)' : 'rgba(255, 46, 147, 0.25)';
+      ctx.fillRect(40 + i * 24, H - h - 30, 14, h);
+      ctx.fillRect(W - 60 - i * 24, H - h - 30, 14, h);
+    }
+  }
+
+  function drawDancer() {
+    const cx = 210;
+    const cy = 420 - dancerBounce * 18;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Glow aura
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 72 + beatPulse * 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stylized neon dancer silhouette
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -55, 18, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Torso
+    ctx.beginPath();
+    ctx.moveTo(0, -35);
+    ctx.lineTo(0, 22);
+    ctx.stroke();
+
+    // Arms based on pose
+    const armOffset = dancerPose % 2 === 0 ? -24 : 24;
+    ctx.beginPath();
+    ctx.moveTo(-36, -15 + armOffset * 0.4);
+    ctx.lineTo(0, -20);
+    ctx.lineTo(36, -15 - armOffset * 0.4);
+    ctx.stroke();
+
+    // Legs
+    ctx.beginPath();
+    ctx.moveTo(0, 22);
+    ctx.lineTo(-22, 72);
+    ctx.moveTo(0, 22);
+    ctx.lineTo(22, 72);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawLanes() {
+    // Highway backdrop
+    ctx.fillStyle = 'rgba(10, 8, 26, 0.72)';
+    ctx.fillRect(390, 0, 500, H);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(390, 0, 500, H);
+
+    // Target zone bar
+    ctx.fillStyle = `rgba(0, 240, 255, ${0.08 + beatPulse * 0.08})`;
+    ctx.fillRect(390, TARGET_Y - 34, 500, 68);
+
+    LANES.forEach((lane, idx) => {
+      // Lane guide line
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.beginPath();
+      ctx.moveTo(lane.x, 0);
+      ctx.lineTo(lane.x, H);
+      ctx.stroke();
+
+      // Target receptor circle
+      const flash = laneFlash[idx];
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lane.x, TARGET_Y, 32 + flash * 6, 0, Math.PI * 2);
+      ctx.fillStyle = flash > 0 ? lane.color : 'rgba(255, 255, 255, 0.06)';
+      ctx.globalAlpha = flash > 0 ? 0.35 + flash * 0.4 : 1;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lane.color;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lane.label, lane.x, TARGET_Y);
+      ctx.restore();
+    });
+  }
+
+  function drawNotes() {
+    notes.forEach((n) => {
+      const lane = LANES[n.lane];
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lane.x, n.y, 26, 0, Math.PI * 2);
+      ctx.fillStyle = lane.color;
+      ctx.shadowColor = lane.color;
+      ctx.shadowBlur = 16;
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lane.label, lane.x, n.y);
+      ctx.restore();
+    });
+  }
+
+  function drawEffects() {
+    particles.forEach((p) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    popups.forEach((pop) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pop.life / 0.65);
+      ctx.fillStyle = pop.color;
+      ctx.font = '900 20px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    });
+  }
+
+  function render() {
+    drawBackground();
+    drawLanes();
+    drawDancer();
+    drawNotes();
+    drawEffects();
+  }
+
+  function loop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+    lastTime = timestamp;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Input Listeners
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const keyLower = e.key.toLowerCase();
+    const laneIdx = LANES.findIndex((l) => l.key === e.key || l.alt === keyLower);
+    if (laneIdx !== -1) {
+      e.preventDefault();
+      handleLaneInput(laneIdx);
+    }
+  });
+
+  btnStart.addEventListener('click', () => startLevel(0, true));
+  btnNextLevel.addEventListener('click', () => startLevel(1, false));
+  btnWinRestart.addEventListener('click', () => startLevel(0, true));
+  btnRetryLevel.addEventListener('click', () => startLevel(currentLevelIdx, false));
+  btnLoseRestart.addEventListener('click', () => startLevel(0, true));
+  btnRestart.addEventListener('click', () => startLevel(0, true));
+
+  btnMute.addEventListener('click', () => {
+    muted = !muted;
+    btnMute.textContent = muted ? '🔇' : '🔊';
+  });
+
+  requestAnimationFrame(loop);
+})();

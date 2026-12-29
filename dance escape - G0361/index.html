@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dance Escape (G0361)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- Top HUD Bar -->
+    <div id="hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">1 / 2</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value">0x</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="escape-bar-wrap">
+          <span class="hud-label">ESCAPE PROGRESS</span>
+          <div class="escape-bar-track">
+            <div id="hud-escape-fill" class="escape-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill timer-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">35s</span>
+        </div>
+        <button id="btn-mute" class="hud-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-restart" class="hud-btn" title="Restart">↻ Restart</button>
+      </div>
+    </div>
+
+    <!-- Start / Title Overlay -->
+    <div id="screen-start" class="overlay">
+      <div class="card">
+        <div class="badge">G0361 • RHYTHM ESCAPE</div>
+        <h1 class="title">DANCE ESCAPE</h1>
+        <p class="subtitle">Hit the beat to charge your groove and escape the club before time runs out!</p>
+        <div class="controls-box">
+          <div class="key-row">
+            <span class="key">←</span><span class="key">↓</span><span class="key">↑</span><span class="key">→</span>
+            <span class="or">or</span>
+            <span class="key">A</span><span class="key">S</span><span class="key">W</span><span class="key">D</span>
+          </div>
+          <p class="controls-hint">Press the matching key when notes enter the glowing target zone.</p>
+        </div>
+        <button id="btn-start" class="primary-btn">START GAME</button>
+      </div>
+    </div>
+
+    <!-- Level Clear Overlay -->
+    <div id="screen-level-clear" class="overlay hidden">
+      <div class="card">
+        <div class="badge success">STAGE CLEARED</div>
+        <h2 id="level-clear-title">LEVEL 1 COMPLETE!</h2>
+        <p id="level-clear-stats" class="subtitle"></p>
+        <button id="btn-next-level" class="primary-btn">NEXT LEVEL →</button>
+      </div>
+    </div>
+
+    <!-- Win Overlay -->
+    <div id="screen-win" class="overlay hidden">
+      <div class="card">
+        <div class="badge success">FREEDOM!</div>
+        <h2 class="win-title">YOU ESCAPED!</h2>
+        <p id="win-stats" class="subtitle"></p>
+        <button id="btn-win-restart" class="primary-btn">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Lose Overlay -->
+    <div id="screen-lose" class="overlay hidden">
+      <div class="card">
+        <div class="badge danger">TIME'S UP / GROOVE LOST</div>
+        <h2 class="lose-title">TRAPPED ON THE FLOOR</h2>
+        <p id="lose-stats" class="subtitle"></p>
+        <div class="btn-row">
+          <button id="btn-retry-level" class="primary-btn">RETRY LEVEL</button>
+          <button id="btn-lose-restart" class="secondary-btn">RESTART GAME</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
