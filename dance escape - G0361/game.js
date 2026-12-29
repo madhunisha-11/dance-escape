@@ -72,6 +72,7 @@
   let state = 'start'; // 'start' | 'playing' | 'levelClear' | 'win' | 'lose'
   let currentLevelIdx = 0;
   let score = 0;
+  let levelStartScore = 0;
   let combo = 0;
   let maxCombo = 0;
   let hits = 0;
@@ -204,7 +205,10 @@
     const lvl = LEVELS[currentLevelIdx];
     if (resetScore) {
       score = 0;
+      levelStartScore = 0;
       maxCombo = 0;
+    } else {
+      levelStartScore = score;
     }
     combo = 0;
     hits = 0;
@@ -1442,9 +1446,14 @@
   });
   btnNextLevel.addEventListener('click', () => startLevel(1, false));
   btnWinRestart.addEventListener('click', () => startLevel(0, true));
-  btnRetryLevel.addEventListener('click', () => startLevel(currentLevelIdx, false));
+  function restartCurrentLevel() {
+    score = levelStartScore;
+    startLevel(currentLevelIdx, false);
+  }
+
+  btnRetryLevel.addEventListener('click', restartCurrentLevel);
   btnLoseRestart.addEventListener('click', () => startLevel(0, true));
-  btnRestart.addEventListener('click', () => startLevel(0, true));
+  btnRestart.addEventListener('click', restartCurrentLevel);
 
   btnMute.addEventListener('click', () => {
     muted = !muted;
